@@ -7,7 +7,7 @@ of a dev-doc** without exception: the Page Properties table, Summary, Overall Ou
 PRs, Test setup, the General and Acceptance tables, the test summary table, every test heading and every part of every test
 (Strategy, Expected Outcome, Provenance, Test Output, Evidence, Outcome panel), figure and diagram captions, and the
 explanatory text under tables. It applies equally to a new page (`create dev-doc`) and to any later edit that adds or changes
-text (`update`) — see update.md → When the update adds or changes text. It also applies to resource-docs; policy-docs follow their own wording but the reader is the same. Only a pure
+text (`update`) — see update.md → When the update adds or changes text. It also applies to resource-docs — see *Resource-docs* below for which parts carry over; policy-docs follow their own wording but the reader is the same. Only a pure
 status or sign-off change (lozenge, Approved by, date) is exempt.
 
 **Source material is not page text.** A README, `docs/*.md` file, PR description or commit message is written for developers.
@@ -62,14 +62,14 @@ every statement must be something the reader can check on the page. Detail that 
 
 | Section | Purpose and how to write it |
 |---|---|
-| **Page Properties table** | Status lozenge, Jira link, Driver, Navigator, Approved by. Names and links only. Leave Navigator and the approval date as the template placeholders until sign-off. |
+| **Page Properties table** | Status lozenge, Jira link, Driver, Navigator, Approved by. Names and links only. Leave Navigator (and, on a header that has one, the approval date) as the template placeholders until sign-off. |
 | **Summary** | Four short parts in this order: *What it is* (one or two sentences, with the key action defined); *Why it is needed* (the problem in plain terms, the tools involved explained, the evidence link labelled as background); *What this report covers* (the tests in one sentence each, what it does not cover, what kind of validation this is, what is not yet done); *Points to note* (the real caveats, each with a number and a test reference). Write it last. |
 | **Overall Outcome** | A green or red panel: **Technical validation: PASS/FAIL** (lozenge), one paragraph giving each acceptance result with its key value and test reference, and a **Recommendation** (approve for what use, accepting which costs) plus **Still to do**. The recommendation is the author's judgement: flag it for the author to confirm. |
 | **Useful linked documentation** | One row per document: what it is, then the link, then one plain comment saying what the reader will find there. Label background material as background. |
 | **Design** | Why it matters, what the tool does, what happens downstream, each with a diagram where a process or concept is not obvious (see [design-diagrams.md](design-diagrams.md)). Define every concept the tests rely on (for example soft-clipping and CIGAR before any figure uses them). |
 | **Changes** | For a first release, the inputs, outputs, runtime and limitations in a short list. Gloss technical items briefly. **Limitations must match the tests**: say what was and was not checked. |
 | **PRs** | Link, one line on what it contains, follow-up issues with a few words each. |
-| **Test summary table** (top of Testing) | One row per test: the test's name (the same wording as its heading and the Acceptance table), a plain-words statement of what it shows, and a PASS/FAIL lozenge. No codes, job names or old numbering. |
+| **Test summary table** (top of Testing) | One row per test: the test's name (the same wording as its heading and the Acceptance table), a plain-words statement of what it shows, and a PASS/FAIL lozenge. No job names, internal codes or old numbering (the `Tn` from the heading is fine). |
 | **Test headings** | `Tn — <what the test shows>` in plain words, with "(acceptance criterion N)" only if it supports a criterion. Not a job name, command or file name. |
 | **Figures, diagrams and captions** | A one-sentence plain-words introduction above each; a numbered caption below that says what to look at and whether it is schematic or real data. Define every concept in it before it appears. |
 | **Test setup** (also called technical validation setup) | Identification (project, app, versions, image) **and reproducibility rows**: where the scripts and evidence are and what "analysis repo `<hash>`" means; tool versions; projects that must be kept. |
@@ -77,6 +77,19 @@ every statement must be something the reader can check on the page. Detail that 
 | **Acceptance table** | Each criterion as an observable statement; the tests that show it; the outcome. Every named test must exist. |
 | **Each test (Tn)** | Strategy (why, known, varied, checked; terms explained) and Expected Outcome (observable, with values). *Provenance of Results* (job links, literal commands, input origin). *Test Output*: the observed results with values as a short list, then one sentence saying how to read the table. *Evidence*: one sentence saying what the evidence files are, then one bullet per thing shown, each stating the conclusion and the value. *Test Outcome*: PASS/FAIL lozenge and a one-sentence panel that states the conclusion and its scope. |
 | **Operational test (for example run time and cost)** | Explain every term the table uses (the tools, the workflow, what "delay" is measured against), say how run time and cost are computed, and give the range and median. |
+
+## Resource-docs
+
+A resource-doc has its own sections (Controlled file summary table, Overall Outcome, Provenance, Testing) and none of the
+dev-doc's Design, Changes, Test setup, General/Acceptance tables or per-test Evidence. What carries over:
+- **Rules 1–12** apply to every part of it.
+- **Overall Outcome:** fit for purpose or not, for what use, with the key values and test references.
+- **Provenance:** the reproducibility checklist in `dev-doc.md` (literal commands, project-qualified IDs, inputs and their
+  origin, tool versions, what must be kept).
+- **Testing:** each test's Strategy, Expected Outcome and Test Output follow the rules (values, not "as expected").
+- **Audit:** only the items that apply — terms at first use, every claim backed on the page, numbers consistent, test names
+  consistent between the summary table and the headings, every test has its outcome lozenge, no placeholders in commands.
+  Walk the resource-doc's own sections in order; don't add dev-doc sections it doesn't have.
 
 ## Order of writing
 
@@ -128,7 +141,7 @@ and test it end to end."
 
 ## Whole-document audit (run before handing a page back, and after any batch of edits)
 
-1. **Mechanical checks** (by reading the fetched page): no required section is empty or still holds template placeholder text; every test named in a table, heading or cross-reference exists; every acceptance criterion names tests that exist; every acceptance test has all its required parts (dev-doc.md → Testing — required structure); no command holds a placeholder (`<bam>`, `<sample>`, `<job>`); every figure has a numbered caption; every test has its outcome lozenge; "about N%" figures quoted in more than one place agree. Fix what fails.
+1. **Mechanical checks** (by reading the fetched page): no required section is empty or still holds template placeholder text (except placeholders deliberately left until sign-off or for unfinished work — Navigator, "To be completed"); every test named in a table, heading or cross-reference exists; every acceptance criterion names tests that exist; every acceptance test has all its required parts (dev-doc.md → Testing — required structure); no command holds a placeholder (`<bam>`, `<sample>`, `<job>`); every figure has a numbered caption; every test has its outcome lozenge; "about N%" figures quoted in more than one place agree. Fix what fails.
 2. **Terms at first use.** List this document's niche terms — its own concepts, file formats, sample types, tool names and acronyms (for a read-alignment/CNV page: CIGAR, soft clip, bgzip, `.fai`, `.gzi`, UMI, flagstat, AMBER, COBALT, PURPLE). For each, find its first use and check it is explained there or earlier (rule 1), and explained the same way throughout.
 3. **Walk the whole page in order against the section table above**, one row at a time: Page Properties, Summary, Overall
    Outcome, linked documentation, Design (and every figure caption), Changes, PRs, Test setup, General and Acceptance tables,

@@ -19,8 +19,8 @@ doesn't know the tool). Mermaid flowcharts and image figures do different jobs; 
 Rules:
 - **Use real values from the evidence** wherever a figure shows numbers (a pair from the actual test, not an invented one).
   Mark a schematic as schematic in the caption and in the figure.
-- **No results from the work being validated in a design figure that is used as a pass criterion.** Mechanism only
-  (writing-for-approvers.md rule 6).
+- **A design figure illustrates the mechanism; it is never the pass criterion** (writing-for-approvers.md rule 6). It may use
+  real values from a test to make the picture concrete, but the pass/fail judgement stays in the tests.
 - Put a one-sentence plain-words introduction above each diagram and a numbered caption (`Figure 1. ...`) under each figure.
 - Keep Mermaid labels single-line (`<br/>` for breaks) and the number of nodes small.
 
@@ -40,10 +40,11 @@ its label. Fix and regenerate until clean. Keep to one palette across a page's f
 
 ## Putting them on the page
 
-1. Upload each PNG as an attachment (HTML_DIALECT.md → Images and Attachments).
+1. Upload each PNG as an attachment (HTML_DIALECT.md → Images and Attachments). Controlled pages get attachments only when the user asks: a request for a Design section with figures is that go-ahead; otherwise ask once before uploading.
 2. Build one HTML string with the headings, intro sentences, Mermaid blocks and figures in order, and insert it with one
    `insertNodeAfter` on the parent heading's `data-local-id` from the draft (`dryRun` first) — a single call can carry many
-   sibling nodes (update.md → Granular edit patterns).
+   sibling nodes (update.md → Granular edit patterns). On a newly created dev-doc whose Design text is already in place
+   (dev-doc.md → Step 3), insert only each diagram after its intro sentence instead.
 3. Mermaid macros: `guestParams.index` is the 0-based position of the macro's source among **all** code blocks on the page.
    Put Mermaid sections before any other code block, or renumber; then run the index check (HTML_DIALECT.md → Mermaid
    flowcharts → Gotchas).

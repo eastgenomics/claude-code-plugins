@@ -53,10 +53,15 @@ re-describe work that is already in GitHub.
 ## Step 3: Clone the Live Template and Create the Page
 
 Resolve the parent page ID from its URL (see SKILL.md → Shared conventions), then follow the clone-and-create procedure in SKILL.md → Live template pages, using template page ID `4745560161` and the **Content Guide** below.
-Write **every** section to the writing guide *before* the create call, in the writing order given in the Content Guide. Do not
-create the page with rough or developer-voiced text meant to be tidied later: the page is the controlled record from its first
-version. Where something is not yet known (an unfinished test, Navigator, approval date), leave the template placeholder
-verbatim. Then run Step 4 and report the returned page's URL.
+Write **every** section's text to the writing guide *before* the create call, in the writing order given in the Content Guide.
+Do not create the page with rough or developer-voiced text meant to be tidied later: the page is the controlled record from its
+first version. Where something is not yet known (an unfinished test, Navigator), leave the template placeholder verbatim.
+
+**Design diagrams go in straight after the create call**, in the same task: Mermaid macros need the page's own ID and PNG
+figures need an attachment on an existing page, so neither can be in the create body. Put the Design text (with its intro
+sentences and figure references) in the create call, then add the diagrams with the update flow on a fresh draft
+([design-diagrams.md](design-diagrams.md) → Putting them on the page). Draft figures that show real values once the tests
+they come from are done. Then run Step 4 — after the diagrams are in — and report the page's URL.
 
 ---
 
@@ -72,8 +77,8 @@ page. The section-by-section table in that file says how to write each part; the
 Outcome last**, then the audit (Step 4).
 
 ### Page Properties table
-Fill: Status (leave as DRAFT, Yellow lozenge), Jira ticket (link), Driver, Navigator, Approved by. Leave Navigator and the
-approval date as the template placeholders until sign-off.
+Fill: Status (leave as DRAFT, Yellow lozenge), Jira ticket (link), Driver, Navigator, Approved by. Leave Navigator as the
+template placeholder until sign-off (the dev-doc header has no approval-date row).
 
 ### H1: Summary
 Four short parts: **What it is**, **Why it is needed**, **What this report covers** (the tests, what it does not cover, what
@@ -122,7 +127,7 @@ cost) are not acceptance tests: they appear in the General table and carry no "(
 
 Structure:
 
-**H2: Summary table** — one row per test: its name (same wording as the heading and the Acceptance table), what it shows in plain
+**H2: Summary table** — one row per test: its name (same wording as the heading, including its `Tn`, and the Acceptance table), what it shows in plain
 words, and a Green PASS / Red FAIL **status lozenge** (not ✅ emoji).
 
 **H2 per test: `Tn — <Test name>`** — each test case is its own H2, repeating the same 🐕‍🦺 emoji as the cloned template (see SKILL.md → Heading emojis). Every H2 must contain:
@@ -162,7 +167,7 @@ Another bioinformatician must be able to re-run every test years later. For each
   different project (see the `dnanexus` skill on project-qualified IDs).
 - **Evidence scripts and their output live on DNAnexus**, in the testing project (for example
   `/validation_scripts/<commit>/`), not only in a private or personal repository. The page must say what "analysis repo
-  `<hash>`" means and where the files are. Upload with `dx upload`, then verify each file by md5 against the original.
+  `<hash>`" means and where the files are. Upload with `dx upload` (confirm with the user before writing to a DNAnexus project), then verify each file by md5 against the original.
 - **Helper scripts run elsewhere**: no hard-coded local paths; work and results directories and inputs set by environment
   variables or arguments; state kept outside the script is reconstructable from files on the page or the project. Test by
   running in a clean directory and comparing the regenerated tables with the originals (byte-identical, or explain the
@@ -210,7 +215,7 @@ https://platform.dnanexus.com/panx/projects/{PROJECT_ID}/data/{FOLDER_PATH}
 
 #### Reusing the cloned Test Scenario blocks
 
-The cloned template already includes five ready-to-fill `Test Scenario Title` H2 blocks, each with the `Provenance of Results` expand, a status lozenge for Test Outcome, and a tip panel for the summary — reuse that exact shape for every test case rather than building it by hand. If the release has fewer than five tests, delete the extra blocks; if it has more, duplicate one of the existing blocks rather than inventing a new macro shape.
+The cloned template already includes five ready-to-fill `Test Scenario Title` H2 blocks, each with the `Provenance of Results` expand, a status lozenge for Test Outcome, and a tip panel for the summary — reuse that exact shape for every test case rather than building it by hand. If the release has fewer than five tests, delete the extra blocks; if it has more, duplicate one of the existing blocks rather than inventing a new macro shape. The template blocks don't contain the **Evidence** part: add it to each block as an H3 `Evidence` (after Test output, before the outcome lozenge) holding a sentence, bullets and code blocks — plain HTML, no macro.
 
 ---
 
@@ -232,9 +237,10 @@ whole-page walk-through covered every part (or you have listed the parts you did
 
 ## Before the navigator review
 
-The approved Development Manual's Review section has the **navigator review
-the page before the story moves to SIGNOFF** (unless the update is relatively simple), with comments raised on the page. Make
-the page ready for that review by checking each question the manual gives the reviewer:
+The Development Manual's Review section has the **navigator review the page before the story moves to SIGNOFF** (unless
+the update is relatively simple), with comments raised on the page. Make the page ready for that review by checking each of
+the reviewer's questions below (taken from the manual's Review section as of 2026-11; check them against the current approved
+manual if in doubt):
 
 - Are design considerations recorded, in the page or in the Jira ticket?
 - Does the page explain why the work is being done?
