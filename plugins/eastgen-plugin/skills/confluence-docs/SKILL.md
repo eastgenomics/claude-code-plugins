@@ -62,6 +62,8 @@ Tools used by the Confluence skills:
 | `getConfluenceSpace` (`spaceIdOrKey`) | `executeRead` | Space ID/key/homepage + space instructions |
 | `createConfluenceAttachment` | `executeWrite` | Prepare a file upload (returns a curl command) — see HTML_DIALECT.md → Images and Attachments |
 | `listConfluenceAttachments` / `getConfluenceAttachment` / `downloadConfluenceAttachment` | `executeRead` | Inspect / download attachments |
+| `listConfluenceComments` (`content-id`, `include-replies`, `resolution-status`, `limit`) | `executeRead` | List a page's comments — see update.md → When the update answers reviewer comments |
+| `createConfluenceComment` / `updateConfluenceCommentResolution` | `executeWrite` | Reply to / resolve a comment — only when the user asks |
 | `getContentFormatGuide` (`toolName: "createConfluencePage"` / `"updateConfluencePage"`) | `executeRead` | Canonical HTML format reference — call before authoring unfamiliar markup |
 | `getConfluencePersonalSpace` | `executeRead` | The current user's personal space (ID and `~` key) — use it for throwaway test pages, never DV |
 
