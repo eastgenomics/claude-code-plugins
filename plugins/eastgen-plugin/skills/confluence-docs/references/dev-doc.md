@@ -113,4 +113,4 @@ The cloned template already includes five ready-to-fill `Test Scenario Title` H2
 Report the page URL. Remind the user:
 - Fill in Driver / Navigator / Approved by when ready
 - Complete the Overall Outcome section
-- To sign off: update the status lozenge to APPROVED, add Approved by + date, lock the page (Anyone can view, B8_group can edit), move the Jira ticket to DEPLOY TO PROD — use `confluence-docs update` for these changes
+- To sign off: update the status lozenge to APPROVED, add Approved by + date, lock the page (restrictions "Anyone can view, only some can edit"; add B8_group with edit permission; remove the author from "Specific access" if present; apply), move the Jira ticket to DEPLOY TO PROD (or WAIT TO DEPLOY) — use `confluence-docs update` for these changes

@@ -22,6 +22,21 @@ searchConfluence(cloudId: "cuhbioinformatics.atlassian.net", cql: "space = DV AN
 ```
 Show the user the candidate page(s) (title + URL) and get confirmation of which one to edit before fetching or changing anything.
 
+### When the update answers reviewer comments
+
+If the task is to work through a reviewer's or approver's comments (or any comment-driven change), start with the comments:
+
+```
+executeRead(cloudId: "cuhbioinformatics.atlassian.net", name: "listConfluenceComments", inputs: {"content-id": "<page_id>", "include-replies": true, "resolution-status": "open", "limit": 100})
+```
+
+Each inline comment carries the anchored text (`inlineOriginalSelection`) and the reviewer's body. Then, **one comment at a time**:
+
+1. Find every place the comment affects, **including knock-on text**: tables and columns, evidence blocks and their commands, links, outcome panels, documentation rows. Search the fetched body for the key words.
+2. Propose the scope to the user — what you'll change, and what you'll leave for another comment — and confirm it if it isn't obvious. Handle related comments together when their text overlaps.
+3. Edit, publish and verify (Steps 2–4).
+4. Report what changed and **what the comment's anchor now points at**: deleting anchored text orphans the comment, which stays open until a person resolves it. Don't resolve or reply to comments unless asked (`updateConfluenceCommentResolution` / `createConfluenceComment`, via `executeWrite`).
+
 ---
 
 ## Step 2: Fetch the Draft and Inspect It
@@ -36,7 +51,7 @@ getConfluenceContent(cloudId: "cuhbioinformatics.atlassian.net", content_id: "<p
 
 It returns `status: "draft"` and a `snapshotToken` of the form `d1:<n>`. If the draft fetch fails, **stop and report the error** — never fall back to the published version's token. Node `data-local-id`s can **differ** from the published body's (seen on a freshly created page, 2026-11-13) — take `localId`s for granular `edits` from the draft fetch, never the published one. Someone opening the editor, even without typing, bumps the token and can rewrite those ids, so use the draft you fetched just before the publish.
 
-**Then check the draft for someone else's unpublished work.** Fetch the published version too (the same call without `draft`) and compare the two **titles and bodies**, ignoring `data-local-id` attributes, the `_parentId` macro parameter, and the Page Properties macro's `id` parameter. If the draft differs in real content or title, someone has unpublished edits in the editor and publishing your change would publish theirs too (including over their title, since Step 3 sends a `title`) — **stop and ask the user** before going on. In the 2026-11-15 Cloud test, an API publish took a person's half-typed text live.
+**Then check the draft for someone else's unpublished work.** Fetch the published version too (the same call without `draft`) and compare the two **titles and bodies**, ignoring serialisation noise that carries no content: `data-local-id`s, the `_parentId` macro parameter, the Page Properties macro's `id` parameter, `data-confluence-metadata` on links, `<strong>`/`<span>` nesting order (bold itself is a real difference) and `&quot;`/`&#39;` entity forms. Everything else is a real difference, **including layout attributes** (`data-breakout`, `data-width`, `data-layout` on code blocks, tables and figures): the editor's "Revert to last published version" would discard a layout-only edit too. Never widen this list to make a comparison pass. A layout-only difference still means stop, but show the user the difference rather than assuming someone typed it — the server has been seen dropping a table's `data-layout` on its own. If the draft differs in real content, layout or title, someone has unpublished edits in the editor and publishing your change would publish theirs too (including over their title, since Step 3 sends a `title`) — **stop and ask the user** before going on. In the 2026-11-15 Cloud test, an API publish took a person's half-typed text live.
 
 A match proves only that nobody has typed *yet*: someone may have the editor open (its "Saved"/"Update" labels don't show this) and start typing at any moment. Keep the gap between this check and the publish as short as possible.
 
@@ -92,6 +107,10 @@ After the update, re-fetch **both** the published version and the draft.
 If the draft doesn't match the published version, or a touched paragraph doesn't read as intended, **stop and tell the user**. A draft mismatch means publishing from edit mode would revert the change. If the published body contains such new text, **stop and tell the user**, quoting it: the publish made someone's unpublished typing live. Don't patch the draft separately — Atlassian advises against external changes to the draft object.
 
 When reporting, tell the user that both the published page and the edit-mode draft carry the change.
+
+### A person may publish between your steps
+
+Between two calls in the same task (or while you prepare a large edit), the user may edit and publish. Whenever the published version number is higher than the one you last verified, diff the new published body against the body you last verified, so you know exactly what they changed. Never overwrite or revert their text; re-base your edit on a fresh draft (Step 2). Tell the user briefly what you noticed.
 
 **Test results (2026-11-13, private throwaway page in a personal space, not DV):**
 - Draft-token publish (`d1:2` → v2): the published copy and the draft both carried the edit.
@@ -158,6 +177,15 @@ Insert a new `<tr>` immediately before the table's closing `</tbody></table>`.
 
 ---
 
+## Granular edit patterns (verified on v2, 2026-11-15, DV 4872339479)
+
+- **Several sibling nodes in one edit:** `insertNodeAfter` or `replaceNode` with a `value` holding many nodes (headings, paragraphs, lists, figures, Mermaid blocks) works in one call — use it to add a whole section after a heading.
+- **Add table rows:** `insertNodeAfter` on an existing `<tr>`'s `data-local-id`, with one or more `<tr>` in `value`.
+- **Remove content:** `deleteNode` on a `li`, `p`, `pre` or any block's `data-local-id`.
+- **Replace a whole table** (e.g. to add or drop columns): `replaceNode` on the table's `data-local-id` with the rebuilt table. Rebuild it from the fetched HTML with a script so no cell is retyped, strip `data-local-id`s from the copied cells, and carry `data-layout` and `data-width` across.
+- **Replace one paragraph and add a list after it:** send both (paragraph + `<ul>`) in the `replaceNode` `value`.
+- A dry run echoes the full resulting body; read the touched sections in it (it's saved to a file when large) before the real call.
+
 ## Granular edits for sign-off (verified on v2)
 
 The default for a sign-off: one batch of `edits` against the fetched body (get the draft `snapshotToken` + `data-local-id`s from the draft fetch, Step 2). Tested pattern, in a Page Properties table:
@@ -206,7 +234,7 @@ Quick reference for the controlled document header fields present in each docume
 
 After a sign-off update, remind the user of any remaining manual steps that can't be done via the API:
 
-- **Page permissions**: restrict editing to B8_group (Confluence UI — Page settings → Restrictions)
+- **Page permissions**: set restrictions to "Anyone can view, only some can edit", add B8_group with edit permission, remove the author from "Specific access" if present, then apply (Confluence UI — Page settings → Restrictions)
 - **Archiving previous version** (policy/manual only): move old page to Archived folder, prepend `[ARCHIVED]` to its title, fill in its Deactivated Date field — all doable via `confluence-docs update` targeting the old page
 - **Create next DRAFT** (policy/manual only): use `confluence-docs create policy-doc` to start the next version
 - **Jira ticket**: close the ticket; ensure Prod Comments are populated with What's New content before closing (triggers the egg-announce Slack notification)
