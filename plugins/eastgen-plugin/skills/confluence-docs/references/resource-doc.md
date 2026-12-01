@@ -40,6 +40,8 @@ Report the returned page's URL.
 
 ## Content Guide
 
+**Audience: read [writing-for-approvers.md](writing-for-approvers.md) in full before drafting, and apply it to every part of the page.** Explain niche file formats and concepts at first use, say why each test exists, and keep commands, IDs and hashes out of the Testing Strategy and Expected Outcome prose. Apply the reproducibility checklist in [dev-doc.md](dev-doc.md) to the Provenance section as well.
+
 ### Page Properties table
 Status (leave as DRAFT, yellow lozenge), Jira ticket (link), Authors, Approved by.
 

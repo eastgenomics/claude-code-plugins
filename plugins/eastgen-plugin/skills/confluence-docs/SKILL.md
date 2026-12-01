@@ -21,12 +21,14 @@ Determine the mode from the arguments when supplied; otherwise infer it from the
 
 | Arguments start with | Reference file | Covers |
 |---|---|---|
-| `create dev-doc` | [references/dev-doc.md](references/dev-doc.md) | Development & Testing docs — apps, tools, config files |
-| `create resource-doc` | [references/resource-doc.md](references/resource-doc.md) | Controlled File docs — data files, variant stores, reference resources |
+| `create dev-doc` | [references/dev-doc.md](references/dev-doc.md) **and** [references/writing-for-approvers.md](references/writing-for-approvers.md) (in full, before drafting) | Development & Testing docs — apps, tools, config files |
+| `create resource-doc` | [references/resource-doc.md](references/resource-doc.md) **and** [references/writing-for-approvers.md](references/writing-for-approvers.md) | Controlled File docs — data files, variant stores, reference resources |
 | `create policy-doc` | [references/policy-doc.md](references/policy-doc.md) | Manual/Policy docs — operational guidance, training policies |
-| `update` | [references/update.md](references/update.md) | Surgical edits to any existing page |
+| `update` | [references/update.md](references/update.md), plus [references/writing-for-approvers.md](references/writing-for-approvers.md) whenever the edit adds or changes text on a dev-doc or resource-doc | Surgical edits to any existing page |
 
 Text after the mode keyword, and the user's request when model-invoked, is additional context (title, URLs, description of the change) — carry it through into the reference file's workflow. If the request doesn't distinguish a mode, ask which of the four is needed.
+
+**Writing rule for dev-docs and resource-docs — no part of the page is exempt.** All prose, tables, test headings, captions and diagrams on these pages are written to [references/writing-for-approvers.md](references/writing-for-approvers.md) (the reader is a senior clinical bioinformatician who doesn't know the tool or domain), in `create` and `update` alike. Only a pure status or sign-off change (lozenge, Approved by, date) is exempt. For diagrams in a Design section, also read [references/design-diagrams.md](references/design-diagrams.md).
 
 The three `create` modes all clone their page from a live template page (see **Live template pages** below) rather than building HTML+ from scratch — read that section before starting any `create` workflow.
 
