@@ -35,7 +35,7 @@ Each inline comment carries the anchored text (`inlineOriginalSelection`) and th
 1. Find every place the comment affects, **including knock-on text**: tables and columns, evidence blocks and their commands, links, outcome panels, documentation rows. Search the fetched body for the key words.
 2. Propose the scope to the user — what you'll change, and what you'll leave for another comment — and confirm it if it isn't obvious. Handle related comments together when their text overlaps.
 3. Edit, publish and verify (Steps 2–4).
-4. Report what changed and **what the comment's anchor now points at**: deleting anchored text orphans the comment, which stays open until a person resolves it. Don't resolve or reply to comments unless asked (`updateConfluenceCommentResolution` / `createConfluenceComment`, via `executeWrite`).
+4. Report what changed. If the edit removed or rewrote the anchored text (`inlineOriginalSelection`), say that the comment may now be orphaned: it stays open until a person resolves it. Don't resolve or reply to comments unless asked (`updateConfluenceCommentResolution` / `createConfluenceComment`, via `executeWrite`).
 
 ---
 
@@ -53,7 +53,7 @@ It returns `status: "draft"` and a `snapshotToken` of the form `d1:<n>`. If the 
 
 **Then check the draft for someone else's unpublished work.** Fetch the published version too (the same call without `draft`) and compare the two **titles and bodies**, ignoring serialisation noise that carries no content: `data-local-id`s, the `_parentId` macro parameter, the Page Properties macro's `id` parameter, `data-confluence-metadata` on links, `<strong>`/`<span>` nesting order (bold itself is a real difference) and `&quot;`/`&#39;` entity forms. Everything else is a real difference, **including layout attributes** (`data-breakout`, `data-width`, `data-layout` on code blocks, tables and figures): the editor's "Revert to last published version" would discard a layout-only edit too. Never widen this list to make a comparison pass. A layout-only difference still means stop, but show the user the difference rather than assuming someone typed it — the server has been seen dropping a table's `data-layout` on its own. If the draft differs in real content or title (or in layout — see above), someone may have unpublished edits in the editor, and publishing your change would publish theirs too (including over their title, since Step 3 sends a `title`) — **stop and ask the user** before going on. In the 2026-11-15 Cloud test, an API publish took a person's half-typed text live.
 
-Note the published version you compared against (its token `v:<n>`): it is the baseline for spotting someone else's publish (Step 4 → A person may publish between your steps).
+Note the published version you compared against on the **first** pass of this step (its token `v:<n>`): it is the baseline for spotting someone else's publish (Step 4 → A person may publish between your steps). A retry that comes back to this step keeps that baseline; a newer published version seen on the retry is not the baseline until you have inspected it there.
 
 A match proves only that nobody has typed *yet*: someone may have the editor open (its "Saved"/"Update" labels don't show this) and start typing at any moment. Keep the gap between this check and the publish as short as possible.
 
@@ -86,7 +86,7 @@ updateConfluenceContent(cloudId: "cuhbioinformatics.atlassian.net", contentId: "
 `dryRun: true` previews the result of `edits`; for a `body` it only echoes your input. Pass the existing title unchanged unless the title itself is part of the edit.
 
 - `draft: true` on the update saves to the draft **without publishing** — use it only when the user asks for an unpublished change.
-- If a granular edit reports the token as stale (`snapshot_stale`) or missing, go back to Step 2 — fetch both copies again, **repeat the comparison** (someone may have started typing: stop and ask if the draft now differs), and reapply the edit to the new draft body with its new token; don't resend the same payload. If the published version is now higher than your baseline, someone published meanwhile — see Step 4 → A person may publish between your steps. If it is stale twice in a row, stop and tell the user — someone is actively editing the page. A published-version token (`v:<n>`) is accepted rather than flagged (Step 4 table), so nothing will warn you if you use one: never do.
+- If a granular edit reports the token as stale (`snapshot_stale`) or missing, go back to Step 2 — fetch both copies again, **repeat the comparison** (someone may have started typing: stop and ask if the draft now differs), and reapply the edit to the new draft body with its new token; don't resend the same payload. If the published version is now higher than your baseline, someone published meanwhile: before reapplying anything, diff it and tell the user (Step 4 → A person may publish between your steps). If it is stale twice in a row, stop and tell the user — someone is actively editing the page. A published-version token (`v:<n>`) is accepted rather than flagged (Step 4 table), so nothing will warn you if you use one: never do.
 - The same applies to a second edit in the same task: every publish attempt starts from a fresh Step 2, never from a token returned by an earlier update.
 
 **Safety rules:**
@@ -112,7 +112,7 @@ When reporting, tell the user that both the published page and the edit-mode dra
 
 ### A person may publish between your steps
 
-Between two calls in the same task (or while you prepare a large edit), the user may edit and publish. The baseline is the published version noted in Step 2; after your own publish, the version you re-fetched and verified in this step becomes the new baseline. Whenever a published fetch returns a higher version than the baseline (on a retry, a second edit, or a fetch before your own publish), diff the new published body against the body you last verified, so you know exactly what they changed. Never overwrite or revert their text; re-base your edit on a fresh draft (Step 2). Tell the user briefly what you noticed.
+Between two calls in the same task (or while you prepare a large edit), the user may edit and publish. The baseline is the published version noted on the first pass of Step 2 — a retry's fresh Step 2 does not reset it; after your own publish, the version you re-fetched and verified in this step becomes the new baseline. Whenever a published fetch returns a higher version than the baseline (on a retry, a second edit, or a fetch before your own publish), diff the new published body against the body you last verified, so you know exactly what they changed, and tell the user briefly before reapplying anything. Only that inspected version becomes the new baseline. Never overwrite or revert their text; re-base your edit on a fresh draft (Step 2).
 
 **Test results (2026-11-13, private throwaway page in a personal space, not DV):**
 - Draft-token publish (`d1:2` → v2): the published copy and the draft both carried the edit.
@@ -215,7 +215,7 @@ Pages cloned from the Manual/Policy template before it gained the macro have a p
 Lessons:
 - Copy `&nbsp;` as an entity — retyping it as a space silently changes the cell (caught in the dry-run echo three times).
 - Never fetch in parallel with the write; one pilot got a spurious `internal_error` ("row count 0") that cleared on a sequential retry.
-- Expect harmless server re-serialisation outside the edit: `<strong>`/`<span>` nesting order, entity forms, regenerated figure `data-local-id`s, `_parentId` on macros. A lost layout attribute is **not** harmless: one page lost a table's `data-layout="center"`, which is a real difference under Step 2 — re-apply it, or show it to the user. Occasionally a trailing space in an inline `<code>` span is lost — check long pages visually.
+- Expect harmless server re-serialisation outside the edit: `<strong>`/`<span>` nesting order, entity forms, regenerated figure `data-local-id`s, `_parentId` on macros. A lost layout attribute is **not** harmless: one page lost a table's `data-layout="center"`, which is a real difference under Step 2 — show it to the user, and re-apply it only if they agree. Occasionally a trailing space in an inline `<code>` span is lost — check long pages visually.
 - Use `CQL ... AND NOT macro = "details"` to find pages still lacking the macro; `macro = "details"` works as a filter.
 
 ---
