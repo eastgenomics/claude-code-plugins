@@ -159,7 +159,8 @@ tables use (workflow arms, tools, what "delay" is measured against) and say how 
 
 Another bioinformatician must be able to re-run every test years later. For each test check:
 
-- **No placeholders in Commands used** (`<bam>`, `<sample>`, `<job>`). Where a command runs once per sample or file, show a
+- **No placeholders in Commands used** (`<bam>`, `<sample>`, `<job>`), except in a test deliberately left unfinished and
+  documented as such. Where a command runs once per sample or file, show a
   loop over the literal inputs (`while read sample file; do ... done <<'EOF' ... EOF`) and say **where each input came from**
   (the list, the query or the earlier test that produced it). Confirm the loop matches the real jobs (`dx describe` the jobs
   and compare inputs, folder, name).
@@ -198,7 +199,7 @@ Another bioinformatician must be able to re-run every test years later. For each
   a matching row. Operational tests (run time, cost) are labelled as such and are not acceptance tests.
 - Test names in the General testing table, the Acceptance table, the Summary table and the headings agree.
 - Mermaid indexes still match their code blocks after any code block was added or removed (HTML_DIALECT.md → Mermaid
-  flowcharts → Gotchas), and the whole-document audit passes (Step 4).
+  flowcharts → Gotchas), and, after a batch of edits or a section rewrite, the whole-document audit passes (Step 4).
 
 #### DNAnexus URL patterns
 
@@ -225,7 +226,7 @@ The cloned template already includes five ready-to-fill `Test Scenario Title` H2
 Before reporting a new page as done, and again after any batch of edits or section rewrite, fetch the page and run the whole-document audit
 in [writing-for-approvers.md](writing-for-approvers.md) → *Whole-document audit*: the mechanical checks (empty or placeholder
 sections, references to tests that don't exist, criteria naming missing tests, acceptance tests missing a required part,
-placeholders in commands, figures without captions, missing outcome lozenges (operational tests with no pass threshold excepted), inconsistent "about N%" figures), the
+placeholders in commands (except those deliberately left for documented unfinished work), figures without captions, missing outcome lozenges (operational tests with no pass threshold excepted), inconsistent "about N%" figures), the
 terms-at-first-use check, and **a walk through the whole page in order against the writing guide's section table, checking
 every part**. Then check by reading that every claim in the Summary, Overall Outcome and Changes limitations is shown by a
 test, that no result is judged against the work that motivated the tool, and that numbers quoted in more than one place
