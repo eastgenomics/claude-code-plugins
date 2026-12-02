@@ -93,6 +93,6 @@ Report the page URL. Remind the user:
 - Fill in Reviewed by / Approved by / Approved and locked date when review is complete
 - Copy the What's New content to the Prod Comments field on the Jira ticket before closing it (triggers the automated egg-announce Slack notification)
 - Create a new ticket in DI-2023 for the next version's review cycle (automation sets the due date 365 days ahead)
-- To sign off: update Status to APPROVED, remove DRAFT from the title, lock the page (Anyone can view, B8_group can edit) — use `confluence-docs update` for these changes
+- To sign off: update Status to APPROVED, remove DRAFT from the title, lock the page (restrictions "Anyone can view, only some can edit"; add B8_group with edit permission; remove the author from "Specific access" if present; apply) — use `confluence-docs update` for these changes
 - Create a new `DRAFT` child page for the next version
 - Archive the previous version: move to Archived folder, prepend `[ARCHIVED]` to its title, fill in Deactivated Date
