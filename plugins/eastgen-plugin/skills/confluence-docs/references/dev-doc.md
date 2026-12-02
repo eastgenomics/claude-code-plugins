@@ -128,7 +128,8 @@ cost) are not acceptance tests: they appear in the General table and carry no "(
 Structure:
 
 **H2: Summary table** — one row per test: its name (same wording as the heading, including its `Tn`, and the Acceptance table), what it shows in plain
-words, and a Green PASS / Red FAIL **status lozenge** (not ✅ emoji).
+words, and a Green PASS / Red FAIL **status lozenge** (not ✅ emoji). An operational test with no pass threshold gets no
+lozenge: its row says "Operational (no pass threshold)".
 
 **H2 per test: `Tn — <Test name>`** — each test case is its own H2, repeating the same 🐕‍🦺 emoji as the cloned template (see SKILL.md → Heading emojis). Every H2 must contain:
 
@@ -221,14 +222,15 @@ The cloned template already includes five ready-to-fill `Test Scenario Title` H2
 
 ## Step 4: Whole-document audit
 
-Before reporting the page as done, and again after any batch of edits, fetch the page and run the whole-document audit
+Before reporting a new page as done, and again after any batch of edits or section rewrite, fetch the page and run the whole-document audit
 in [writing-for-approvers.md](writing-for-approvers.md) → *Whole-document audit*: the mechanical checks (empty or placeholder
 sections, references to tests that don't exist, criteria naming missing tests, acceptance tests missing a required part,
-placeholders in commands, figures without captions, missing outcome lozenges, inconsistent "about N%" figures), the
+placeholders in commands, figures without captions, missing outcome lozenges (operational tests with no pass threshold excepted), inconsistent "about N%" figures), the
 terms-at-first-use check, and **a walk through the whole page in order against the writing guide's section table, checking
 every part**. Then check by reading that every claim in the Summary, Overall Outcome and Changes limitations is shown by a
 test, that no result is judged against the work that motivated the tool, and that numbers quoted in more than one place
-agree. Report what you found and fixed, and what is left for the author.
+agree. Report what you found and fixed, and what is left for the author. (A small fix to an existing page needs only the
+local check in update.md → When the update adds or changes text.)
 
 **Done when:** every mechanical check passes or is reported, every niche term has been checked at its first use, and the
 whole-page walk-through covered every part (or you have listed the parts you didn't check).

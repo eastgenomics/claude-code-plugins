@@ -69,7 +69,7 @@ every statement must be something the reader can check on the page. Detail that 
 | **Design** | Why it matters, what the tool does, what happens downstream, each with a diagram where a process or concept is not obvious (see [design-diagrams.md](design-diagrams.md)). Define every concept the tests rely on (for example soft-clipping and CIGAR before any figure uses them). |
 | **Changes** | For a first release, the inputs, outputs, runtime and limitations in a short list. Gloss technical items briefly. **Limitations must match the tests**: say what was and was not checked. |
 | **PRs** | Link, one line on what it contains, follow-up issues with a few words each. |
-| **Test summary table** (top of Testing) | One row per test: the test's name (the same wording as its heading and the Acceptance table), a plain-words statement of what it shows, and a PASS/FAIL lozenge. No job names, internal codes or old numbering (the `Tn` from the heading is fine). |
+| **Test summary table** (top of Testing) | One row per test: the test's name (the same wording as its heading and the Acceptance table), a plain-words statement of what it shows, and a PASS/FAIL lozenge (an operational test with no pass threshold has none; its row says "Operational (no pass threshold)"). No job names, internal codes or old numbering (the `Tn` from the heading is fine). |
 | **Test headings** | `Tn — <what the test shows>` in plain words, with "(acceptance criterion N)" only if it supports a criterion. Not a job name, command or file name. |
 | **Figures, diagrams and captions** | A one-sentence plain-words introduction above each; a numbered caption below that says what to look at and whether it is schematic or real data. Define every concept in it before it appears. |
 | **Test setup** (also called technical validation setup) | Identification (project, app, versions, image) **and reproducibility rows**: where the scripts and evidence are and what "analysis repo `<hash>`" means; tool versions; projects that must be kept. |
@@ -88,7 +88,8 @@ dev-doc's Design, Changes, Test setup, General/Acceptance tables or per-test Evi
   origin, tool versions, what must be kept).
 - **Testing:** each test's Strategy, Expected Outcome and Test Output follow the rules (values, not "as expected").
 - **Audit:** only the items that apply — terms at first use, every claim backed on the page, numbers consistent, test names
-  consistent between the summary table and the headings, every test has its outcome lozenge, no placeholders in commands.
+  consistent between the summary table and the headings, every test has its outcome lozenge (except operational tests with no pass threshold), no placeholders in commands (except
+  those deliberately left for documented unfinished work).
   Walk the resource-doc's own sections in order; don't add dev-doc sections it doesn't have.
 
 ## Order of writing
@@ -139,9 +140,11 @@ read in place (T1). [...] Recommendation: approve v1.0.0 for use before AMBER in
 wait before PURPLE (median 20 minutes) and about 28% more per-sample compute (T4). Still to do: add the app to the workflow
 and test it end to end."
 
-## Whole-document audit (run before handing a page back, and after any batch of edits)
+## Whole-document audit (run before handing back a new page, and after any batch of edits or section rewrite)
 
-1. **Mechanical checks** (by reading the fetched page): no required section is empty or still holds template placeholder text (except placeholders deliberately left until sign-off or for unfinished work — Navigator, "To be completed"); every test named in a table, heading or cross-reference exists; every acceptance criterion names tests that exist; every acceptance test has all its required parts (dev-doc.md → Testing — required structure); no command holds a placeholder (`<bam>`, `<sample>`, `<job>`); every figure has a numbered caption; every test has its outcome lozenge; "about N%" figures quoted in more than one place agree. Fix what fails.
+For a small fix (a word, a number), the local check in update.md → When the update adds or changes text is enough.
+
+1. **Mechanical checks** (by reading the fetched page): no required section is empty or still holds template placeholder text (except placeholders deliberately left until sign-off or for unfinished work — Navigator, "To be completed"); every test named in a table, heading or cross-reference exists; every acceptance criterion names tests that exist; every acceptance test has all its required parts (dev-doc.md → Testing — required structure); no command holds a placeholder (`<bam>`, `<sample>`, `<job>`) unless it is deliberately left for documented unfinished work; every figure has a numbered caption; every test has its outcome lozenge (except operational tests with no pass threshold); "about N%" figures quoted in more than one place agree. Fix what fails.
 2. **Terms at first use.** List this document's niche terms — its own concepts, file formats, sample types, tool names and acronyms (for a read-alignment/CNV page: CIGAR, soft clip, bgzip, `.fai`, `.gzi`, UMI, flagstat, AMBER, COBALT, PURPLE). For each, find its first use and check it is explained there or earlier (rule 1), and explained the same way throughout.
 3. **Walk the whole page in order against the section table above**, one row at a time: Page Properties, Summary, Overall
    Outcome, linked documentation, Design (and every figure caption), Changes, PRs, Test setup, General and Acceptance tables,
