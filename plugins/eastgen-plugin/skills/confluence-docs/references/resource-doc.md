@@ -40,6 +40,8 @@ Report the returned page's URL.
 
 ## Content Guide
 
+**Audience: read [writing-for-approvers.md](writing-for-approvers.md) in full before drafting, and apply it to every part of the page.** Explain niche file formats and concepts at first use, say why each test exists, and keep commands, IDs and hashes out of the Testing Strategy and Expected Outcome prose. Apply the reproducibility checklist in [dev-doc.md](dev-doc.md) to the Provenance section as well. [writing-for-approvers.md](writing-for-approvers.md) → *Resource-docs* says which parts of the guide and its audit apply here; before reporting the page as done, run that audit.
+
 ### Page Properties table
 Status (leave as DRAFT, yellow lozenge), Jira ticket (link), Authors, Approved by.
 
@@ -76,7 +78,7 @@ Start with a Testing Summary table (Test | Outcome columns). Then one H2 per tes
 - **Provenance of Results** (the template's expand section), containing:
   - **Link to job(s)** — where the test ran as jobs (DNAnexus, AWS), every job ID as a real hyperlink, not a plain code span (DNAnexus URL patterns: [dev-doc.md](dev-doc.md) → DNAnexus URL patterns)
   - **Commands used** — the actual commands in a `bash` code block, complete enough for the test to be reproduced independently
-- **Test Output**: describe or paste the output
+- **Test Output**: the observed results with values (counts, ranges), then one sentence on how to read any table — not "as expected"
 - **Test Outcome**: status lozenge (green = PASS, red = FAIL, yellow = Pass with warning) + narrative
 - **Tip panel** (the template's `panel-success`) — one-line plain-English summary
 

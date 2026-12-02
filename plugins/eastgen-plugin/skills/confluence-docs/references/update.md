@@ -22,6 +22,10 @@ searchConfluence(cloudId: "cuhbioinformatics.atlassian.net", cql: "space = DV AN
 ```
 Show the user the candidate page(s) (title + URL) and get confirmation of which one to edit before fetching or changing anything.
 
+### When the update adds or changes text
+
+Any edit that adds or changes wording, a table, a figure or a diagram on a dev-doc (or resource-doc) follows [writing-for-approvers.md](writing-for-approvers.md), whether or not a reviewer asked for it: read it first, write the new text to its rules, and if the change touches a fact quoted elsewhere (a number, a test name, a limitation) update every place it appears. After a batch of content edits or a section rewrite, run the whole-document audit on a dev-doc (dev-doc.md → Step 4), or the Resource-docs audit on a resource-doc (writing-for-approvers.md → Resource-docs → Audit); for a small fix (a word, a number), check that change and every other place the same fact appears. Only a pure status or sign-off change (lozenge, Approved by, date) is exempt.
+
 ### When the update answers reviewer comments
 
 If the task is to work through a reviewer's or approver's comments (or any comment-driven change), start with the comments:
@@ -34,8 +38,9 @@ Each inline comment carries the anchored text (`inlineOriginalSelection`) and th
 
 1. Find every place the comment affects, **including knock-on text**: tables and columns, evidence blocks and their commands, links, outcome panels, documentation rows. Search the fetched body for the key words.
 2. Propose the scope to the user — what you'll change, and what you'll leave for another comment — and confirm it if it isn't obvious. Handle related comments together when their text overlaps.
-3. Edit, publish and verify (Steps 2–4).
-4. Report what changed. If the edit removed or rewrote the anchored text (`inlineOriginalSelection`), say that the comment may now be orphaned: it stays open until a person resolves it. Don't resolve or reply to comments unless asked (`updateConfluenceCommentResolution` / `createConfluenceComment`, via `executeWrite`).
+3. If the comment needs new content (a diagram, a rewritten test narrative), write it to [writing-for-approvers.md](writing-for-approvers.md) and [design-diagrams.md](design-diagrams.md) before editing.
+4. Edit, publish and verify (Steps 2–4).
+5. Report what changed. If the edit removed or rewrote the anchored text (`inlineOriginalSelection`), say that the comment may now be orphaned: it stays open until a person resolves it. Don't resolve or reply to comments unless asked (`updateConfluenceCommentResolution` / `createConfluenceComment`, via `executeWrite`).
 
 ---
 
