@@ -6,7 +6,7 @@ allowed-tools: Bash, Read, Write
 
 # Publish a page to DNAnexus
 
-**DRAFT** — not yet piloted. Open points are at the end.
+Rolled out to the team on 2026-12-12 (DI-4529). Background on the pages project is at the end.
 
 The page is uploaded as a file to the team's pages project on DNAnexus by
 `scripts/publish_page.py` (dxpy). The script then makes a pre-authenticated download link valid
@@ -74,7 +74,8 @@ dx whoami
 ```
 
 It must print the team's **agent account**, not a person's own login (see the `dnanexus` skill,
-Authentication). If it prints anything else, or isn't logged in, stop and ask the user to run
+Authentication). If you don't know the agent account's username, ask the user rather than
+guessing from the name. If it prints anything else, or isn't logged in, stop and ask the user to run
 `! dx login --token "$DNANEXUS_API_TOKEN" --noprojects`. Don't log in yourself, and never print
 or echo the token. The script checks the account's access to the pages project itself (§6).
 
@@ -90,12 +91,18 @@ Publish only after they say yes.
 
 ## 6. Publish
 
-Run the script in one Bash call, with the Python that `dx` uses (so dxpy and the DNAnexus login
-are the same as for `dx`):
+Run the script in one Bash call with a 300000 ms timeout (the script waits up to 120 s for the
+upload to close), with the Python that `dx` uses (so dxpy and the DNAnexus login are the same as
+for `dx`):
 
 ```bash
 "$(sed -n '1s/^#!//p' "$(command -v dx)")" "<this skill's directory>/scripts/publish_page.py" "<the .html or .pdf file>"
 ```
+
+That reads the interpreter from the first line of `dx`. If `dx`'s first line is
+`#!/usr/bin/env python3` (or has arguments), the command fails with "No such file or directory".
+Then use the `python3` that `dx` runs under instead: check that
+`python3 -c "import dxpy"` works with it first, and never `pip install` anything.
 
 It:
 1. **Checks the file:** `.html` or `.pdf`, not empty, at most 20 MiB.
@@ -105,9 +112,11 @@ It:
    - `<name>` is the file's own name in lower case, with any run of other characters turned
      into `-`, cut to 60 characters;
    - `<hash>` is the first 6 hex characters of the SHA-256 of the content. Different content
-     never shares a name. The same file published again gets the same name, and the script
+     almost never shares a name (6 hex characters is about 1 in 16 million). The same file published again gets the same name, and the script
      reuses the file already there instead of uploading a copy.
-4. **Uploads** it to `/pages/YYYY-MM/`, waits for it to close, and makes the link.
+4. **Uploads** the bytes it checked and hashed to `/pages/YYYY-MM/`, waits for the file to
+   close, and makes the link. If a file with the same name is already there but its size
+   differs, the script stops with an error instead of reusing it.
 
 It prints one line of JSON:
 
@@ -133,7 +142,7 @@ the user the agent account's login, or its access to the pages project, needs fi
 
 Give the link (`url`) first. Then:
 - the published name and `file` (`project-…:file-…`, for taking it down);
-- the expiry date (`expires`);
+- the expected expiry date (`expires`, worked out locally: the org's link cap could shorten it);
 - that anyone with the link can open it.
 
 ## Take-down
@@ -162,7 +171,7 @@ Copies people have downloaded can't be recalled.
 - Never make a link longer than 3 months.
 - Never delete anything except a page the user has asked you to take down.
 
-## Open points (draft)
+## Background (recorded before rollout)
 
 1. **Pages project.** `003_261211_egg_artifacts` (`project-JGK2v1j4ZzZkfVZFPqzbbzZj`), created
    2026-12-11. Checked with `dx describe`:
@@ -172,18 +181,18 @@ Copies people have downloaded can't be recalled.
    - `org-emee_1` has `CONTRIBUTE`, so the agent account can upload, make links and delete;
    - one person has `ADMINISTER`.
 
-   To decide:
+   Points considered before rollout (the decisions are recorded in DI-4529):
    - **Lifetime.** `003_` projects are disposable scratch space with their own archive and delete
      lifecycle. A file that is archived or deleted breaks its link, so 3-month links need a
      lifecycle longer than 3 months; otherwise move to a `004_` project.
    - **Retention.** Nothing deletes old pages.
    - **`protected`.** Leave it `false` if the agent account should do take-downs.
 2. **IG.** The content rules in §2 are carried over from the publish-html design (no patient or
-   per-sample variant data). Confirm them for links that open from any network.
+   per-sample variant data), and apply to links that open from any network.
 3. **Org link cap.** The org policy `maximumPreauthenticatedDuration` may cap the 3 months. It
    isn't visible to a member account. 90-day links were made without error on 2026-12-11, but
    the API may shorten a link silently. Check that one still works after a month.
-4. **Pilot.** Publish a synthetic Plotly page. Check that:
+4. **First-use checks.** On the first real publish, check that:
    - the `?inline` link renders in a browser;
    - a PDF opens in the browser;
    - `--days 91` is refused;

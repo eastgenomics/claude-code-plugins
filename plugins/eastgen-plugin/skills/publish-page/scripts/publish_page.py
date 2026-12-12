@@ -100,9 +100,10 @@ def wait_closed(dxfile, timeout: float = 120.0, interval: float = 0.25) -> None:
 def publish(path: Path, project: str, folder: str, days: int) -> dict:
     """Upload ``path`` to ``project:folder`` and return the result as a dict.
 
-    If a closed file with the same published name is already in the folder, it is the same
-    content, so it is reused instead of uploaded again. The link lasts ``days`` days and ends in
-    ``?inline``. Raise :class:`PublishError` for a failed check.
+    If a closed file with the same published name and size is already in the folder, it is
+    taken to be the same content and reused instead of uploaded again; one with a different
+    size is refused. The bytes uploaded are the ones that were checked and hashed. The link
+    lasts ``days`` days and ends in ``?inline``. Raise :class:`PublishError` for a failed check.
     """
     import dxpy
 
@@ -116,11 +117,13 @@ def publish(path: Path, project: str, folder: str, days: int) -> dict:
                                          zero_ok=True, more_ok=True)
     if existing:
         dxfile = dxpy.DXFile(existing["id"], project=project)
+        if dxfile.describe(fields={"size"}).get("size") != len(body):
+            raise PublishError(f"a different file named {name} is already in {folder}")
         reused = True
     else:
-        dxfile = dxpy.upload_local_file(str(path), name=name, project=project, folder=folder,
-                                        parents=True, media_type=MEDIA_TYPES[path.suffix.lower()],
-                                        wait_on_close=False)
+        dxfile = dxpy.upload_string(body, name=name, project=project, folder=folder,
+                                    parents=True, media_type=MEDIA_TYPES[path.suffix.lower()],
+                                    wait_on_close=False)
         wait_closed(dxfile)
         reused = False
 
