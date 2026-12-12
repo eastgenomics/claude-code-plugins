@@ -181,7 +181,7 @@ Copies people have downloaded can't be recalled.
    - `org-emee_1` has `CONTRIBUTE`, so the agent account can upload, make links and delete;
    - one person has `ADMINISTER`.
 
-   Points considered before rollout (the decisions are recorded in DI-4529):
+   Points considered and decided before rollout on 2026-12-12:
    - **Lifetime.** `003_` projects are disposable scratch space with their own archive and delete
      lifecycle. A file that is archived or deleted breaks its link, so 3-month links need a
      lifecycle longer than 3 months; otherwise move to a `004_` project.
