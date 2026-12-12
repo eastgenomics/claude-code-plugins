@@ -1,0 +1,201 @@
+---
+name: publish-page
+description: Publish one self-contained interactive HTML page (a chart people can hover over or zoom, a calculator, a small tool), or a PDF, built in Claude Code to the team's DNAnexus pages project (egg_artifacts) and return a 3-month link that opens it in a browser. Use instead of a Claude Artifact when the content needs interactive elements. Static content (write-ups, plans, reports, explainers, diagrams) and anything people discuss go to Confluence instead.
+allowed-tools: Bash, Read, Write
+---
+
+# Publish a page to DNAnexus
+
+Rolled out to the team on 2026-12-12 (DI-4529). Background on the pages project is at the end.
+
+The page is uploaded as a file to the team's pages project on DNAnexus by
+`scripts/publish_page.py` (dxpy). The script then makes a pre-authenticated download link valid
+for 3 months, with `?inline` appended so the browser shows the page instead of downloading it.
+It takes about 4–5 seconds.
+
+HTML is the default output. A PDF can be published the same way; it opens in the browser's PDF
+viewer.
+
+Tell the user what that means before they publish:
+- **Anyone with the link can open the page**, from any network, without a DNAnexus login, until
+  the link expires. The link is the only protection.
+- After 3 months the link stops working. The file stays in the project until someone deletes it.
+  A new link can be made for it.
+- A published file can't be edited. A fix means a new file and a new link.
+- To take a page down before the link expires, delete the file. Its link stops working within
+  about a minute.
+
+## Configuration
+
+| Setting | Value |
+|---|---|
+| Pages project | `project-JGK2v1j4ZzZkfVZFPqzbbzZj` (`003_261211_egg_artifacts`, aws:eu-central-1). The commands below use this ID directly, because shell variables don't carry over between Bash calls. |
+| Folder | `/pages/YYYY-MM/` (current month; the script sets it) |
+| File name | `<name>-<6 hex>.html` (or `.pdf`); the script makes it, see §6 |
+| Link lifetime | 3 months (90 days), the default and the longest allowed. Use `--days N` only if the user asks for a shorter link |
+| File types | `.html` (default) or `.pdf` |
+| Size limit | 20 MiB |
+
+## 1. Is a page the right output?
+
+The team's rule: static content goes to Confluence, and this skill is only for content that
+needs interactive elements.
+
+- A write-up, plan, report, meeting notes, or an explainer whose diagrams and charts don't need
+  to be interactive → Confluence, not this skill. Confluence pages can hold Mermaid diagrams
+  and images.
+- Something interactive (a Plotly chart people hover over or zoom, a calculator, a small tool)
+  → continue.
+- A PDF → continue only if the user asks for a PDF link rather than a Confluence page.
+
+## 2. Content rules (check before building, and again before publishing)
+
+- No patient-identifiable data: no names, NHS numbers, dates of birth, hospital numbers or
+  sample IDs.
+- No per-sample variant-level data (positions, HGVS, VAF, classifications), even aggregated.
+  If the user needs that, say so and stop.
+- No credentials, tokens, or internal hostnames that aren't already public.
+
+## 3. Build
+
+- Make an HTML page unless the user asks for a PDF.
+- One self-contained `.html` file in the session's scratch directory. Libraries may load from
+  public CDNs (for example Plotly from `cdn.plot.ly`; this works through the `?inline` link).
+  No other local files: images and data go inside the HTML.
+- Give the file a short, descriptive name, such as `run-qc-summary.html`. The script turns it
+  into the published name (§6).
+- At most 20 MiB.
+- Read the finished file in full before publishing.
+
+## 4. Check the DNAnexus login
+
+```bash
+dx whoami
+```
+
+It must print the team's **agent account**, not a person's own login (see the `dnanexus` skill,
+Authentication). If you don't know the agent account's username, ask the user rather than
+guessing from the name. If it prints anything else, or isn't logged in, stop and ask the user to run
+`! dx login --token "$DNANEXUS_API_TOKEN" --noprojects`. Don't log in yourself, and never print
+or echo the token. The script checks the account's access to the pages project itself (§6).
+
+## 5. Ask before publishing
+
+Show the user:
+- the file name, title and a one-line summary;
+- the file size;
+- that anyone with the link can open it for 3 months, from anywhere;
+- that it can't be edited, and only taken down by deleting the file.
+
+Publish only after they say yes.
+
+## 6. Publish
+
+Run the script in one Bash call with a 300000 ms timeout (the script waits up to 120 s for the
+upload to close), with the Python that `dx` uses (so dxpy and the DNAnexus login are the same as
+for `dx`):
+
+```bash
+"$(sed -n '1s/^#!//p' "$(command -v dx)")" "<this skill's directory>/scripts/publish_page.py" "<the .html or .pdf file>"
+```
+
+That reads the interpreter from the first line of `dx`. If `dx`'s first line is
+`#!/usr/bin/env python3` (or has arguments), the command fails with "No such file or directory".
+Then use the `python3` that `dx` runs under instead: check that
+`python3 -c "import dxpy"` works with it first, and never `pip install` anything.
+
+It:
+1. **Checks the file:** `.html` or `.pdf`, not empty, at most 20 MiB.
+2. **Checks the login:** the account has `UPLOAD` or `CONTRIBUTE` on the pages project (never
+   `ADMINISTER`), and the project doesn't restrict downloads.
+3. **Names the file** `<name>-<hash>.<ext>`:
+   - `<name>` is the file's own name in lower case, with any run of other characters turned
+     into `-`, cut to 60 characters;
+   - `<hash>` is the first 6 hex characters of the SHA-256 of the content. Different content
+     rarely shares a name. The same file published again gets the same name, and the script
+     reuses the file already there instead of uploading a copy, but only if the full SHA-256
+     stored on that file (its `sha256` property) matches. Any other file with that name
+     stops the script with an error: rename the local file and publish again.
+4. **Uploads** the bytes it checked and hashed to `/pages/YYYY-MM/`, with the full SHA-256 as
+   the file's `sha256` property, waits for the file to close, and makes the link.
+
+It prints one line of JSON:
+
+```json
+{"url": "https://dl.ec1.dnanex.us/F/D/…/run-qc-summary-3f9a1c.html?inline", "name": "run-qc-summary-3f9a1c.html",
+ "file": "project-…:file-…", "folder": "/pages/2026-12", "reused_existing_file": false,
+ "expires": "2027-03-11 16:40 UTC", "published_by": "user-…", "seconds": 4.4}
+```
+
+Check that `published_by` is the agent account. On failure it prints one `ERROR:` line and exits
+1. Report that line as it is, and don't retry with other settings or another account.
+`--dry-run` checks the file and prints the published name without uploading.
+
+The script needs these hosts, so in auto mode list them in `allowed_domains`:
+- `api.dnanexus.com`;
+- `dl.ec1.dnanex.us`;
+- `dnanexus-eu-central-1-platform-upload-prod.s3.eu-central-1.amazonaws.com` (upload).
+
+If it fails with `DNAnexus request failed: PermissionDenied` or `InvalidAuthentication`, stop. Tell
+the user the agent account's login, or its access to the pages project, needs fixing.
+
+## 7. Report
+
+Give the link (`url`) first. Then:
+- the published name and `file` (`project-…:file-…`, for taking it down);
+- the expected expiry date (`expires`, worked out locally: the org's link cap could shorten it);
+- that anyone with the link can open it.
+
+## Take-down
+
+When the user asks to take a page down before its link expires, confirm the file with them first:
+
+```bash
+dx describe "project-JGK2v1j4ZzZkfVZFPqzbbzZj:file-xxxx"
+```
+
+Then remove it, which needs `CONTRIBUTE` on the project:
+
+```bash
+dx rm "project-JGK2v1j4ZzZkfVZFPqzbbzZj:file-xxxx"
+```
+
+The link stops working within about a minute. Once it does, it returns `404 NoSuchKey` (tested).
+Copies people have downloaded can't be recalled.
+
+## Never
+
+- Never use a DNAnexus login other than the agent account, or a project other than the pages
+  project.
+- Never print, echo or copy `$DNANEXUS_API_TOKEN`, or anything under `~/.dnanexus_config`.
+- Never publish a file you haven't read in full.
+- Never make a link longer than 3 months.
+- Never delete anything except a page the user has asked you to take down.
+
+## Background (recorded before rollout)
+
+1. **Pages project.** `003_261211_egg_artifacts` (`project-JGK2v1j4ZzZkfVZFPqzbbzZj`), created
+   2026-12-11. Checked with `dx describe`:
+   - `protected: false`;
+   - `downloadRestricted: false`;
+   - `containsPHI: false`;
+   - `org-emee_1` has `CONTRIBUTE`, so the agent account can upload, make links and delete;
+   - one person has `ADMINISTER`.
+
+   Points considered and decided before rollout on 2026-12-12:
+   - **Lifetime.** `003_` projects are disposable scratch space with their own archive and delete
+     lifecycle. A file that is archived or deleted breaks its link, so 3-month links need a
+     lifecycle longer than 3 months; otherwise move to a `004_` project.
+   - **Retention.** Nothing deletes old pages.
+   - **`protected`.** Leave it `false` if the agent account should do take-downs.
+2. **IG.** The content rules in §2 are carried over from the publish-html design (no patient or
+   per-sample variant data), and apply to links that open from any network.
+3. **Org link cap.** The org policy `maximumPreauthenticatedDuration` may cap the 3 months. It
+   isn't visible to a member account. 90-day links were made without error on 2026-12-11, but
+   the API may shorten a link silently. Check that one still works after a month.
+4. **First-use checks.** On the first real publish, check that:
+   - the `?inline` link renders in a browser;
+   - a PDF opens in the browser;
+   - `--days 91` is refused;
+   - `dx whoami` showing a personal login stops the skill;
+   - a take-down makes the link return 404 within a minute or two.
