@@ -10,6 +10,7 @@ Claude Code plugin marketplace for East Genomics.
   - `pr-reviewer` (agent) — blank-slate, read-only seven-dimension code reviewer used by `pr-workflow` (run in an isolated worktree)
   - `confluence-code` — publish an annotated code walkthrough as a linked set of Confluence pages
   - `confluence-docs` — create/update controlled documentation pages in the CUH Bioinformatics Documentation Vault
+  - `publish-page` — publish one interactive HTML page (or a PDF) to the team's DNAnexus pages project (`egg_artifacts`) and return a 3-month link; the team's replacement for Claude Artifacts when content needs interactive elements (static content goes to Confluence, see `claudeMd` in `team-managed-settings.json`). Draft, not yet piloted; needs the DNAnexus agent account below
   - `dnanexus` — build/deploy DNAnexus apps and applets, manage data with `dx`/dxpy, run and monitor jobs, navigate the Jira/GitHub/Confluence release process
   - `shared/confluence/HTML_DIALECT.md` — the Confluence HTML+ component reference both confluence skills use
   - `mcpServers.atlassian` — the official Atlassian remote MCP server (Confluence + Jira Cloud), OAuth-authenticated per user
