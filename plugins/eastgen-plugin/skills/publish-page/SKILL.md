@@ -112,11 +112,12 @@ It:
    - `<name>` is the file's own name in lower case, with any run of other characters turned
      into `-`, cut to 60 characters;
    - `<hash>` is the first 6 hex characters of the SHA-256 of the content. Different content
-     almost never shares a name (6 hex characters is about 1 in 16 million). The same file published again gets the same name, and the script
-     reuses the file already there instead of uploading a copy.
-4. **Uploads** the bytes it checked and hashed to `/pages/YYYY-MM/`, waits for the file to
-   close, and makes the link. If a file with the same name is already there but its size
-   differs, the script stops with an error instead of reusing it.
+     rarely shares a name. The same file published again gets the same name, and the script
+     reuses the file already there instead of uploading a copy, but only if the full SHA-256
+     stored on that file (its `sha256` property) matches. Any other file with that name
+     stops the script with an error: rename the local file and publish again.
+4. **Uploads** the bytes it checked and hashed to `/pages/YYYY-MM/`, with the full SHA-256 as
+   the file's `sha256` property, waits for the file to close, and makes the link.
 
 It prints one line of JSON:
 

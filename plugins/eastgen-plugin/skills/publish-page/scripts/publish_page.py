@@ -41,8 +41,9 @@ def published_name(path: Path, body: bytes) -> str:
 
     The slug is the file's stem in lower case, with every run of characters outside
     ``[a-z0-9._]`` turned into one ``-``, trimmed, and cut to 60 characters. The hash is the
-    first six hex characters of the SHA-256 of ``body``, so different content never shares a
-    name, and publishing the same file twice gives the same name.
+    first six hex characters of the SHA-256 of ``body``, so different content rarely shares a
+    name, and publishing the same file twice gives the same name. :func:`publish` compares the
+    full SHA-256 before it reuses a file.
     """
     slug = re.sub(r"[^a-z0-9._]+", "-", path.stem.lower()).strip("-.")[:SLUG_MAX].rstrip("-.")
     digest = hashlib.sha256(body).hexdigest()[:HASH_CHARS]
@@ -58,12 +59,12 @@ def read_page(path: Path) -> bytes:
     if path.suffix.lower() not in MEDIA_TYPES:
         raise PublishError(f"only .html or .pdf files can be published: {path.name}")
     try:
-        size = path.stat().st_size
-        if size > MAX_BYTES:
-            raise PublishError(f"{path.name} is {size} bytes; the limit is {MAX_BYTES}")
-        body = path.read_bytes()
+        with path.open("rb") as handle:
+            body = handle.read(MAX_BYTES + 1)  # bounded even if the file grows while it is read
     except OSError as err:
         raise PublishError(f"cannot read {path.name}: {err.strerror}") from err
+    if len(body) > MAX_BYTES:
+        raise PublishError(f"{path.name} is over the {MAX_BYTES}-byte limit")
     if not body:
         raise PublishError(f"{path.name} is empty")
     return body
@@ -100,9 +101,11 @@ def wait_closed(dxfile, timeout: float = 120.0, interval: float = 0.25) -> None:
 def publish(path: Path, project: str, folder: str, days: int) -> dict:
     """Upload ``path`` to ``project:folder`` and return the result as a dict.
 
-    If a closed file with the same published name and size is already in the folder, it is
-    taken to be the same content and reused instead of uploaded again; one with a different
-    size is refused. The bytes uploaded are the ones that were checked and hashed. The link
+    The full SHA-256 of the content is stored on the uploaded file as the ``sha256`` property.
+    If a closed file with the same published name is already in the folder and its ``sha256``
+    property matches, it is the same content and is reused instead of uploaded again; any other
+    file with that name is refused. The bytes uploaded are the ones that were checked and
+    hashed. The link
     lasts ``days`` days and ends in ``?inline``. Raise :class:`PublishError` for a failed check.
     """
     import dxpy
@@ -110,6 +113,7 @@ def publish(path: Path, project: str, folder: str, days: int) -> dict:
     started = time.monotonic()
     body = read_page(path)
     name = published_name(path, body)
+    sha256 = hashlib.sha256(body).hexdigest()
     user = check_access(dxpy, project)
 
     existing = dxpy.find_one_data_object(classname="file", name=name, project=project,
@@ -117,13 +121,15 @@ def publish(path: Path, project: str, folder: str, days: int) -> dict:
                                          zero_ok=True, more_ok=True)
     if existing:
         dxfile = dxpy.DXFile(existing["id"], project=project)
-        if dxfile.describe(fields={"size"}).get("size") != len(body):
-            raise PublishError(f"a different file named {name} is already in {folder}")
+        stored = (dxfile.describe(fields={"properties"}).get("properties") or {}).get("sha256")
+        if stored != sha256:
+            raise PublishError(f"a different file named {name} is already in {folder}; "
+                               "rename the local file and publish again")
         reused = True
     else:
         dxfile = dxpy.upload_string(body, name=name, project=project, folder=folder,
                                     parents=True, media_type=MEDIA_TYPES[path.suffix.lower()],
-                                    wait_on_close=False)
+                                    properties={"sha256": sha256}, wait_on_close=False)
         wait_closed(dxfile)
         reused = False
 
