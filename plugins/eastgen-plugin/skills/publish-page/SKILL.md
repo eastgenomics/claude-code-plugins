@@ -195,7 +195,12 @@ page needs more than plain text, tables and links.
 | Content type | `page` |
 | Title | `YYMMDD <Title>` (today's date, then a short descriptive title), as the existing SR pages do |
 
-Use SR unless the user names another space. Don't use `DV` (see §1).
+Use SR unless the user names another space. Don't use `DV` (see §1). The SR IDs above are
+defaults only. If the user names another space, look up its ID and home page with
+`executeRead` → `getConfluenceSpace` (`inputs={"spaceIdOrKey":"<key>"}`), and use them, in place of
+the SR values, for every step below: the parent lookup, space instructions, create calls and the
+report URL. `<space id>` and `<home page id>` below mean those values (the SR defaults, unless
+another space was named).
 
 ### Keep the space organised
 
@@ -204,8 +209,8 @@ for that topic inside (for example the folders `Genie` and `Community Cloud`). B
 anything:
 
 1. List what is there:
-   `executeRead` → `getConfluenceContentDescendants` with `inputs={"contentId":"4163993879"}`.
-   Search (`searchConfluence`, CQL such as `space = SR AND title ~ "..."`) if the topic
+   `executeRead` → `getConfluenceContentDescendants` with `inputs={"contentId":"<home page id>"}`.
+   Search (`searchConfluence`, CQL such as `space = <key> AND title ~ "..."`) if the topic
    may be nested deeper.
 2. **Pick the parent:**
    - A folder or page for this topic already exists → create the new page under it.
@@ -213,7 +218,7 @@ anything:
      follow-up to a specific page) → create it as a **child of that page**.
    - No suitable parent exists → create a **folder** for the topic under the space home
      (`createConfluenceContent`, `contentType: "folder"`,
-     `parent: {"spaceId": "4163993604", "parentContentId": "4163993879"}`), then the page inside it.
+     `parent: {"spaceId": "<space id>", "parentContentId": "<home page id>"}`), then the page inside it.
    - Several pages on one subject, with one that introduces the rest → create a parent page for
      the overview and make the others its children.
 3. Use an existing topic's name rather than a near-duplicate ("Genie", not "Genie website").
@@ -231,35 +236,38 @@ can't be recalled once seen.
 
 ### Create
 
-1. `getConfluenceSpace` (`inputs={"spaceIdOrKey":"SR"}`) once per task, and apply any space
-   instructions to the whole body.
+1. `getConfluenceSpace` (`inputs={"spaceIdOrKey":"<key>"}`, `SR` by default) once per task, and
+   apply any space instructions to the whole body.
 2. `getContentFormatGuide` (`inputs={"toolName":"createConfluencePage"}`) and use the HTML format
    it describes, never Confluence storage XML.
-3. Create any new folder or parent page, collecting each returned ID.
-4. `createConfluenceContent` with `contentType: "page"`, the title, `body: {"format":
-   "html", "value": "…"}` and `parent: {"spaceId": "4163993604", "parentContentId": "<parent id>"}`.
-5. Pages that link to siblings need a second pass: create all pages first, then update them with
-   the links.
-6. Pages with figures also need a second pass (an attachment needs an existing page):
-   - Create the page with a placeholder paragraph where each figure goes.
+3. **Prepare the figures first, before creating anything.** For a page with figures:
    - Make each figure a PNG. Confluence can't take inline SVG. Headless Chromium works
-     (`command -v chromium` first; if it's missing, say so rather than skipping the figure):
+     (`command -v chromium` first; if it's missing, say so and stop, rather than creating a page
+     without its figures):
      `chromium --headless --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=2
      --window-size=<viewBox w>,<viewBox h> --screenshot=fig.png file:///…/fig.html`, with the SVG
      given explicit `width` and `height` in a minimal HTML page.
-   - **View each PNG with Read before uploading.** Check it rendered (not blank or clipped) and
-     apply the §2 content rules to it as well as to the text: plots and screenshots are where
-     patient or variant-level data tends to show up.
-   - Upload each PNG with `createConfluenceAttachment` (prepare, upload with the returned curl
-     command, then take the `fileId`; see HTML_DIALECT.md → Images and Attachments). **Never print
-     the prepare response or the raw upload response**: they contain a short-lived bearer token.
-     Run the `uploadCommand` with `-sS -o <file in $TMPDIR>` and print only `title`, `id` and
-     `fileId` from the saved JSON.
+   - **View each PNG with Read.** Check it rendered (not blank or clipped) and apply the §2
+     content rules to it as well as to the text: plots and screenshots are where patient or
+     variant-level data tends to show up.
+   If any figure can't be rendered or fails the check, don't create the page; tell the user.
+4. Create any new folder or parent page, collecting each returned ID.
+5. `createConfluenceContent` with `contentType: "page"`, the title, `body: {"format":
+   "html", "value": "…"}` and `parent: {"spaceId": "<space id>", "parentContentId": "<parent id>"}`.
+   Put a placeholder paragraph where each figure goes.
+6. Pages that link to siblings need a second pass: create all pages first, then update them with
+   the links.
+7. Pages with figures also need a second pass, because an attachment needs an existing page:
+   - Upload each prepared PNG with `createConfluenceAttachment` (prepare, upload with the returned
+     curl command, then take the `fileId`; see HTML_DIALECT.md → Images and Attachments). **Never
+     print the prepare response or the raw upload response**: they contain a short-lived bearer
+     token. Run the `uploadCommand` with `-sS -o <file in $TMPDIR>` and print only `title`, `id`
+     and `fileId` from the saved JSON.
    - Update the page with the `media-single` figures (collection `contentId-<page id>`), following
      HTML_DIALECT.md → Update Mechanics: fetch the draft first (`draft: true`,
      `detail: "full"`), use its `snapshotToken`, and swap each placeholder in one update (for
      example `replaceNode` edits on the placeholders' `localId`s, or a full `body`).
-7. Fetch the page again (`getConfluenceContent`, `detail: "full"`) and check that it
+8. Fetch the page again (`getConfluenceContent`, `detail: "full"`) and check that it
    rendered as intended.
 
 ### Sharing beyond the bioinformatics team
@@ -290,7 +298,7 @@ only when the user asks.
 ### Report (Confluence)
 
 Give the links first, then the rest:
-- the normal page URL (`{baseUrl}/spaces/SR/pages/{id}`) for the team;
+- the normal page URL (`{baseUrl}/spaces/<key>/pages/{id}`) for the team;
 - the **public link**, labelled as such, if one was enabled (say clearly that anyone with it can
   read the page, and that it's separate from the normal link);
 - where the page sits (parent/folder, and any folders or parent pages that were created);
