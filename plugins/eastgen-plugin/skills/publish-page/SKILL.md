@@ -1,6 +1,6 @@
 ---
 name: publish-page
-description: Publish something built in Claude Code and return a link. Interactive content (a chart people can hover over or zoom, a calculator, a small tool) goes as one self-contained HTML page, or a PDF, to the team's DNAnexus pages project (egg_artifacts) with a 3-month link. Static content (write-ups, plans, reports, explainers, diagrams) and anything people discuss go to the Shared Resources (SR) Confluence space, organised under parent/child pages, with a public access link if it has to be shared beyond the bioinformatics team.
+description: Publish something built in Claude Code and return a link. Interactive content (a chart people can hover over or zoom, a calculator, a small tool) goes as one self-contained HTML page, or a PDF, to the team's DNAnexus pages project (egg_artifacts) with a 3-month link. Everything else (write-ups, plans, reports, explainers, diagrams) goes to the Shared Resources (SR) Confluence space, organised under parent/child pages, with a public access link if it has to be shared beyond the bioinformatics team.
 allowed-tools: Bash, Read, Write
 ---
 
@@ -53,6 +53,8 @@ needs interactive elements.
   images.
 - Something interactive (a Plotly chart people hover over or zoom, a calculator, a small tool)
   → DNAnexus (§3 onwards).
+- If it has to be interactive, it goes to DNAnexus, even if people will also want to discuss it.
+  Otherwise it goes to Confluence.
 - A PDF → DNAnexus only if the user asks for a PDF link rather than a Confluence page.
 - Controlled documentation (development/testing evidence, controlled files, manuals/policies,
   release sign-off) belongs in the Documentation Vault (`DV`), not here: use the `confluence-docs`
@@ -186,6 +188,10 @@ parameter casing, and `../../shared/confluence/HTML_DIALECT.md` is the reference
 format, Mermaid, images and attachments and update mechanics (snapshot tokens); read it when the
 page needs more than plain text, tables and links.
 
+The operations named in this section were checked on this site on 2026-12-21. If `discover` doesn't
+return one of them, or its inputs differ from what is written here, stop and tell the user. Never
+find another route to publish a page or make it public.
+
 ### Default location
 
 | Setting | Value |
@@ -195,7 +201,8 @@ page needs more than plain text, tables and links.
 | Content type | `page` |
 | Title | `YYMMDD <Title>` (today's date, then a short descriptive title), as the existing SR pages do |
 
-Use SR unless the user names another space. Don't use `DV` (see §1). The SR IDs above are
+Use SR unless the user names another space. Don't use `DV`, even if the user names it: tell them
+controlled documentation goes through the `confluence-docs` skill (§1). The SR IDs above are
 defaults only. If the user names another space, look up its ID and home page with
 `executeRead` → `getConfluenceSpace` (`inputs={"spaceIdOrKey":"<key>"}`), and use them, in place of
 the SR values, for every step below: the parent lookup, space instructions, create calls and the
@@ -204,7 +211,8 @@ another space was named).
 
 ### Keep the space organised
 
-SR is organised as **folders by topic** directly under the space home page, with the dated pages
+SR is organised as **folders by topic** directly under the space home page (in another space,
+follow whatever structure it already has), with the dated pages
 for that topic inside (for example the folders `Genie` and `Community Cloud`). Before creating
 anything:
 
@@ -223,15 +231,16 @@ anything:
      the overview and make the others its children.
 3. Use an existing topic's name rather than a near-duplicate ("Genie", not "Genie website").
    Titles must be unique across the whole space, not just within the parent, so check for a
-   clash before creating.
-4. Never move, rename, or delete existing SR content to tidy the space. If it looks like it needs
+   clash before creating, with an exact match (`searchConfluence`, CQL
+   `space = <key> AND title = "<exact title>"`), not the fuzzy `~` search above.
+4. Never move, rename, or delete existing content in the target space to tidy it. If it looks like it needs
    reorganising, suggest that to the user.
 
 ### Ask before publishing
 
 Show the user: the title, the parent it will go under (and whether a new folder or parent page
 will be created), a one-line summary, and whether it will have a public link (below). Create the
-page only after they say yes. SR is visible to everyone with access to the space, and a page
+page only after they say yes. The space is visible to everyone with access to it, and a page
 can't be recalled once seen.
 
 ### Create
@@ -242,11 +251,13 @@ can't be recalled once seen.
    it describes, never Confluence storage XML.
 3. **Prepare the figures first, before creating anything.** For a page with figures:
    - Make each figure a PNG. Confluence can't take inline SVG. Headless Chromium works
-     (`command -v chromium` first; if it's missing, say so and stop, rather than creating a page
-     without its figures):
+     (`command -v chromium chromium-browser google-chrome` first; if none is found, say so and
+     stop, rather than creating a page without its figures). Keep the files under `$TMPDIR`:
      `chromium --headless --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=2
-     --window-size=<viewBox w>,<viewBox h> --screenshot=fig.png file:///…/fig.html`, with the SVG
-     given explicit `width` and `height` in a minimal HTML page.
+     --window-size=<viewBox w>,<viewBox h> --screenshot="$TMPDIR/fig.png" "file://$TMPDIR/fig.html"`,
+     with the SVG given explicit `width` and `height` in a minimal HTML page.
+     `--no-sandbox` is there because Chromium's own sandbox usually can't start inside the Bash
+     sandbox.
    - **View each PNG with Read.** Check it rendered (not blank or clipped) and apply the §2
      content rules to it as well as to the text: plots and screenshots are where patient or
      variant-level data tends to show up.
@@ -262,13 +273,16 @@ can't be recalled once seen.
      curl command, then take the `fileId`; see HTML_DIALECT.md → Images and Attachments). **Never
      print the prepare response or the raw upload response**: they contain a short-lived bearer
      token. Run the `uploadCommand` with `-sS -o <file in $TMPDIR>` and print only `title`, `id`
-     and `fileId` from the saved JSON.
+     and `fileId` from the saved JSON. The upload is a `curl` to an Atlassian host: in auto mode, if
+     it is denied, re-run it with the host named in the violation (it is also in `uploadCommand`) in
+     `allowed_domains`.
    - Update the page with the `media-single` figures (collection `contentId-<page id>`), following
      HTML_DIALECT.md → Update Mechanics: fetch the draft first (`draft: true`,
      `detail: "full"`), use its `snapshotToken`, and swap each placeholder in one update (for
      example `replaceNode` edits on the placeholders' `localId`s, or a full `body`).
-8. Fetch the page again (`getConfluenceContent`, `detail: "full"`) and check that it
-   rendered as intended.
+8. Fetch the page again (`getConfluenceContent` with `content_format: "html"` and
+   `detail: "full"`) and check that it rendered as intended: the figures (`media-single` nodes) and
+   any Mermaid diagram are present.
 
 ### Sharing beyond the bioinformatics team
 
@@ -279,15 +293,18 @@ space). Don't assume either way.
 - **No** → the normal page link is enough. Don't enable a public link.
 - **Yes** → once the page is **final** (after any figure or sibling-link updates, so the link
   never goes live on a page with placeholders), enable its public link:
-  1. Remind the user that **anyone with the link can read the page without signing in**, and that
-     the content rules in §2 apply even more strictly. Re-read the page body, and look at every
-     attached figure, for anything that shouldn't be public. Get their agreement to enable it (it can be folded into the
-     "Ask before publishing" confirmation).
-  2. `executeWrite` → `enableConfluencePublicLink` with
+  1. Re-read the page body, and look at every attached figure, for anything that shouldn't be
+     public (the §2 rules apply even more strictly). If you find anything, don't enable the link:
+     tell the user.
+  2. Remind the user that **anyone with the link can read the page without signing in**, show them
+     the page URL, and get a short confirmation now that the page is final. Agreement given in the
+     "Ask before publishing" step, before the page existed, doesn't count.
+  3. `executeWrite` → `enableConfluencePublicLink` with
      `inputs={"contentId":"<page id>"}`.
-  3. Confirm with `executeRead` → `getConfluencePublicLinkStatus` (same input), and
-     take the public URL from the result (a `/wiki/external/…` URL). If neither call returns a URL,
-     report that instead of guessing one.
+  4. Confirm with `executeRead` → `getConfluencePublicLinkStatus` (same input). Take the public
+     URL from `publicLinkUrl`, a relative `/wiki/external/…` path (checked 2026-12-21), and prefix it
+     with `https://cuhbioinformatics.atlassian.net`. If neither call returns a URL, report that
+     instead of guessing one.
 
 The public link covers that page only, not its children or parent. A public link is per page, so
 repeat it for each page that needs one.
@@ -310,12 +327,13 @@ Give the links first, then the rest:
   project.
 - Never enable a Confluence public link without the user's agreement, or for a page that wasn't
   asked to be shared beyond the team.
-- Never publish Confluence content outside SR (or a space the user names) or into `DV`.
-- Never move, rename or delete existing SR content.
+- Never publish Confluence content outside SR (or another space the user names), and never into
+  `DV`, even if named: use `confluence-docs`.
+- Never move, rename or delete existing content in the target space.
 - Never print, echo or copy `$DNANEXUS_API_TOKEN`, or anything under `~/.dnanexus_config`.
 - Never publish a file you haven't read in full.
 - Never make a link longer than 3 months.
-- Never delete anything except a page the user has asked you to take down.
+- Never delete anything except a DNAnexus file the user has asked you to take down (§8).
 
 ## Background (recorded before rollout)
 
