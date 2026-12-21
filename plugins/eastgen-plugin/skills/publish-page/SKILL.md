@@ -1,12 +1,19 @@
 ---
 name: publish-page
-description: Publish one self-contained interactive HTML page (a chart people can hover over or zoom, a calculator, a small tool), or a PDF, built in Claude Code to the team's DNAnexus pages project (egg_artifacts) and return a 3-month link that opens it in a browser. Use instead of a Claude Artifact when the content needs interactive elements. Static content (write-ups, plans, reports, explainers, diagrams) and anything people discuss go to Confluence instead.
+description: Publish something built in Claude Code and return a link. Interactive content (a chart people can hover over or zoom, a calculator, a small tool) goes as one self-contained HTML page, or a PDF, to the team's DNAnexus pages project (egg_artifacts) with a 3-month link. Static content (write-ups, plans, reports, explainers, diagrams) and anything people discuss go to the Shared Resources (SR) Confluence space, organised under parent/child pages, with a public access link if it has to be shared beyond the bioinformatics team.
 allowed-tools: Bash, Read, Write
 ---
 
-# Publish a page to DNAnexus
+# Publish a page
 
-Rolled out to the team on 2026-12-12 (DI-4529). Background on the pages project is at the end.
+Two destinations, chosen in §1:
+
+- **Interactive content** → a file on DNAnexus, with a 3-month link (§3–§8).
+- **Static content** → a page in the **Shared Resources (SR)** Confluence space (§9).
+
+Rolled out to the team on 2026-12-12 (DI-4529). Background on the DNAnexus pages project is at the end.
+
+## DNAnexus: how it works
 
 The page is uploaded as a file to the team's pages project on DNAnexus by
 `scripts/publish_page.py` (dxpy). The script then makes a pre-authenticated download link valid
@@ -16,7 +23,7 @@ It takes about 4–5 seconds.
 HTML is the default output. A PDF can be published the same way; it opens in the browser's PDF
 viewer.
 
-Tell the user what that means before they publish:
+Tell the user what that means before they publish to DNAnexus:
 - **Anyone with the link can open the page**, from any network, without a DNAnexus login, until
   the link expires. The link is the only protection.
 - After 3 months the link stops working. The file stays in the project until someone deletes it.
@@ -25,7 +32,7 @@ Tell the user what that means before they publish:
 - To take a page down before the link expires, delete the file. Its link stops working within
   about a minute.
 
-## Configuration
+## DNAnexus configuration
 
 | Setting | Value |
 |---|---|
@@ -38,17 +45,20 @@ Tell the user what that means before they publish:
 
 ## 1. Is a page the right output?
 
-The team's rule: static content goes to Confluence, and this skill is only for content that
+The team's rule: static content goes to Confluence, and DNAnexus is only for content that
 needs interactive elements.
 
 - A write-up, plan, report, meeting notes, or an explainer whose diagrams and charts don't need
-  to be interactive → Confluence, not this skill. Confluence pages can hold Mermaid diagrams
-  and images.
+  to be interactive → **Confluence (§9)**. Confluence pages can hold Mermaid diagrams and
+  images.
 - Something interactive (a Plotly chart people hover over or zoom, a calculator, a small tool)
-  → continue.
-- A PDF → continue only if the user asks for a PDF link rather than a Confluence page.
+  → DNAnexus (§3 onwards).
+- A PDF → DNAnexus only if the user asks for a PDF link rather than a Confluence page.
+- Controlled documentation (development/testing evidence, controlled files, manuals/policies,
+  release sign-off) belongs in the Documentation Vault (`DV`), not here: use the `confluence-docs`
+  skill.
 
-## 2. Content rules (check before building, and again before publishing)
+## 2. Content rules (apply to both destinations; check before building, and again before publishing)
 
 - No patient-identifiable data: no names, NHS numbers, dates of birth, hospital numbers or
   sample IDs.
@@ -56,7 +66,7 @@ needs interactive elements.
   If the user needs that, say so and stop.
 - No credentials, tokens, or internal hostnames that aren't already public.
 
-## 3. Build
+## 3. Build (DNAnexus)
 
 - Make an HTML page unless the user asks for a PDF.
 - One self-contained `.html` file in the session's scratch directory. Libraries may load from
@@ -79,7 +89,7 @@ guessing from the name. If it prints anything else, or isn't logged in, stop and
 `! dx login --token "$DNANEXUS_API_TOKEN" --noprojects`. Don't log in yourself, and never print
 or echo the token. The script checks the account's access to the pages project itself (§6).
 
-## 5. Ask before publishing
+## 5. Ask before publishing (DNAnexus)
 
 Show the user:
 - the file name, title and a one-line summary;
@@ -89,7 +99,7 @@ Show the user:
 
 Publish only after they say yes.
 
-## 6. Publish
+## 6. Publish (DNAnexus)
 
 Run the script in one Bash call with a 300000 ms timeout (the script waits up to 120 s for the
 upload to close), with the Python that `dx` uses (so dxpy and the DNAnexus login are the same as
@@ -139,14 +149,14 @@ The script needs these hosts, so in auto mode list them in `allowed_domains`:
 If it fails with `DNAnexus request failed: PermissionDenied` or `InvalidAuthentication`, stop. Tell
 the user the agent account's login, or its access to the pages project, needs fixing.
 
-## 7. Report
+## 7. Report (DNAnexus)
 
 Give the link (`url`) first. Then:
 - the published name and `file` (`project-…:file-…`, for taking it down);
 - the expected expiry date (`expires`, worked out locally: the org's link cap could shorten it);
 - that anyone with the link can open it.
 
-## Take-down
+## 8. Take-down (DNAnexus)
 
 When the user asks to take a page down before its link expires, confirm the file with them first:
 
@@ -163,10 +173,137 @@ dx rm "project-JGK2v1j4ZzZkfVZFPqzbbzZj:file-xxxx"
 The link stops working within about a minute. Once it does, it returns `404 NoSuchKey` (tested).
 Copies people have downloaded can't be recalled.
 
+## 9. Publish to Confluence (SR space)
+
+Use the bundled `atlassian` MCP server (the v2 endpoint). Find its tools with `ToolSearch: query
+"+atlassian"`. Call the primary tools (`createConfluenceContent`, `updateConfluenceContent`,
+`getConfluenceContent`, `searchConfluence`) directly, and the rest through `discover` and
+`executeRead` / `executeWrite` / `executeDestructive` (`name`, `cloudId`, `inputs`). In Claude Code
+every tool is prefixed `mcp__plugin_eastgen-plugin_atlassian__`. Always pass
+`cloudId: "cuhbioinformatics.atlassian.net"`. If a call reports the server needs authentication,
+direct the user to `/mcp`. The `confluence-docs` skill's Access section lists the tools and their
+parameter casing, and `../../shared/confluence/HTML_DIALECT.md` is the reference for the HTML body
+format, Mermaid, images and attachments and update mechanics (snapshot tokens); read it when the
+page needs more than plain text, tables and links.
+
+### Default location
+
+| Setting | Value |
+|---|---|
+| Space | **Shared Resources**, key `SR`, space ID `4163993604` (https://cuhbioinformatics.atlassian.net/wiki/spaces/SR/overview) |
+| Space home page | `4163993879` (the root for new top-level folders and pages) |
+| Content type | `page` |
+| Title | `YYMMDD <Title>` (today's date, then a short descriptive title), as the existing SR pages do |
+
+Use SR unless the user names another space. Don't use `DV` (see §1).
+
+### Keep the space organised
+
+SR is organised as **folders by topic** directly under the space home page, with the dated pages
+for that topic inside (for example the folders `Genie` and `Community Cloud`). Before creating
+anything:
+
+1. List what is there:
+   `executeRead` → `getConfluenceContentDescendants` with `inputs={"contentId":"4163993879"}`.
+   Search (`searchConfluence`, CQL such as `space = SR AND title ~ "..."`) if the topic
+   may be nested deeper.
+2. **Pick the parent:**
+   - A folder or page for this topic already exists → create the new page under it.
+   - The page is a sub-part of an existing page (a section of a larger piece of work, a
+     follow-up to a specific page) → create it as a **child of that page**.
+   - No suitable parent exists → create a **folder** for the topic under the space home
+     (`createConfluenceContent`, `contentType: "folder"`,
+     `parent: {"spaceId": "4163993604", "parentContentId": "4163993879"}`), then the page inside it.
+   - Several pages on one subject, with one that introduces the rest → create a parent page for
+     the overview and make the others its children.
+3. Use an existing topic's name rather than a near-duplicate ("Genie", not "Genie website").
+   Titles must be unique across the whole space, not just within the parent, so check for a
+   clash before creating.
+4. Never move, rename, or delete existing SR content to tidy the space. If it looks like it needs
+   reorganising, suggest that to the user.
+
+### Ask before publishing
+
+Show the user: the title, the parent it will go under (and whether a new folder or parent page
+will be created), a one-line summary, and whether it will have a public link (below). Create the
+page only after they say yes. SR is visible to everyone with access to the space, and a page
+can't be recalled once seen.
+
+### Create
+
+1. `getConfluenceSpace` (`inputs={"spaceIdOrKey":"SR"}`) once per task, and apply any space
+   instructions to the whole body.
+2. `getContentFormatGuide` (`inputs={"toolName":"createConfluencePage"}`) and use the HTML format
+   it describes, never Confluence storage XML.
+3. Create any new folder or parent page, collecting each returned ID.
+4. `createConfluenceContent` with `contentType: "page"`, the title, `body: {"format":
+   "html", "value": "…"}` and `parent: {"spaceId": "4163993604", "parentContentId": "<parent id>"}`.
+5. Pages that link to siblings need a second pass: create all pages first, then update them with
+   the links.
+6. Pages with figures also need a second pass (an attachment needs an existing page):
+   - Create the page with a placeholder paragraph where each figure goes.
+   - Make each figure a PNG. Confluence can't take inline SVG. Headless Chromium works
+     (`command -v chromium` first; if it's missing, say so rather than skipping the figure):
+     `chromium --headless --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=2
+     --window-size=<viewBox w>,<viewBox h> --screenshot=fig.png file:///…/fig.html`, with the SVG
+     given explicit `width` and `height` in a minimal HTML page.
+   - **View each PNG with Read before uploading.** Check it rendered (not blank or clipped) and
+     apply the §2 content rules to it as well as to the text: plots and screenshots are where
+     patient or variant-level data tends to show up.
+   - Upload each PNG with `createConfluenceAttachment` (prepare, upload with the returned curl
+     command, then take the `fileId`; see HTML_DIALECT.md → Images and Attachments). **Never print
+     the prepare response or the raw upload response**: they contain a short-lived bearer token.
+     Run the `uploadCommand` with `-sS -o <file in $TMPDIR>` and print only `title`, `id` and
+     `fileId` from the saved JSON.
+   - Update the page with the `media-single` figures (collection `contentId-<page id>`), following
+     HTML_DIALECT.md → Update Mechanics: fetch the draft first (`draft: true`,
+     `detail: "full"`), use its `snapshotToken`, and swap each placeholder in one update (for
+     example `replaceNode` edits on the placeholders' `localId`s, or a full `body`).
+7. Fetch the page again (`getConfluenceContent`, `detail: "full"`) and check that it
+   rendered as intended.
+
+### Sharing beyond the bioinformatics team
+
+Ask the user, before creating the page, whether it needs to be seen by anyone outside the
+bioinformatics team (other departments, external collaborators, anyone without access to the
+space). Don't assume either way.
+
+- **No** → the normal page link is enough. Don't enable a public link.
+- **Yes** → once the page is **final** (after any figure or sibling-link updates, so the link
+  never goes live on a page with placeholders), enable its public link:
+  1. Remind the user that **anyone with the link can read the page without signing in**, and that
+     the content rules in §2 apply even more strictly. Re-read the page body, and look at every
+     attached figure, for anything that shouldn't be public. Get their agreement to enable it (it can be folded into the
+     "Ask before publishing" confirmation).
+  2. `executeWrite` → `enableConfluencePublicLink` with
+     `inputs={"contentId":"<page id>"}`.
+  3. Confirm with `executeRead` → `getConfluencePublicLinkStatus` (same input), and
+     take the public URL from the result (a `/wiki/external/…` URL). If neither call returns a URL,
+     report that instead of guessing one.
+
+The public link covers that page only, not its children or parent. A public link is per page, so
+repeat it for each page that needs one.
+
+Public links are turned off with `disableConfluencePublicLink` (`executeDestructive`),
+only when the user asks.
+
+### Report (Confluence)
+
+Give the links first, then the rest:
+- the normal page URL (`{baseUrl}/spaces/SR/pages/{id}`) for the team;
+- the **public link**, labelled as such, if one was enabled (say clearly that anyone with it can
+  read the page, and that it's separate from the normal link);
+- where the page sits (parent/folder, and any folders or parent pages that were created);
+- the page ID.
+
 ## Never
 
 - Never use a DNAnexus login other than the agent account, or a project other than the pages
   project.
+- Never enable a Confluence public link without the user's agreement, or for a page that wasn't
+  asked to be shared beyond the team.
+- Never publish Confluence content outside SR (or a space the user names) or into `DV`.
+- Never move, rename or delete existing SR content.
 - Never print, echo or copy `$DNANEXUS_API_TOKEN`, or anything under `~/.dnanexus_config`.
 - Never publish a file you haven't read in full.
 - Never make a link longer than 3 months.
