@@ -251,9 +251,11 @@ can't be recalled once seen.
    it describes, never Confluence storage XML.
 3. **Prepare the figures first, before creating anything.** For a page with figures:
    - Make each figure a PNG. Confluence can't take inline SVG. Headless Chromium works
-     (`command -v chromium chromium-browser google-chrome` first; if none is found, say so and
-     stop, rather than creating a page without its figures). Keep the files under `$TMPDIR`:
-     `chromium --headless --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=2
+     (find one first, in the same Bash call as the screenshot because variables don't carry over:
+     `browser=$(command -v chromium chromium-browser google-chrome | head -n 1)`. If it is empty,
+     say so and stop, rather than creating a page without its figures). Keep the files under
+     `$TMPDIR`:
+     `"$browser" --headless --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=2
      --window-size=<viewBox w>,<viewBox h> --screenshot="$TMPDIR/fig.png" "file://$TMPDIR/fig.html"`,
      with the SVG given explicit `width` and `height` in a minimal HTML page.
      `--no-sandbox` is there because Chromium's own sandbox usually can't start inside the Bash
@@ -296,8 +298,10 @@ space). Don't assume either way.
   1. Re-read the page body, and look at every attached figure, for anything that shouldn't be
      public (the §2 rules apply even more strictly). If you find anything, don't enable the link:
      tell the user.
-  2. Remind the user that **anyone with the link can read the page without signing in**, show them
-     the page URL, and get a short confirmation now that the page is final. Agreement given in the
+  2. Remind the user that **anyone with the link can read the page without signing in**, and that
+     this skill sets no expiry on it: it stays valid until someone turns it off (the 3-month limit
+     in §1–§8 is for DNAnexus links only). Show them the page URL, and get a short confirmation
+     now that the page is final. Agreement given in the
      "Ask before publishing" step, before the page existed, doesn't count.
   3. `executeWrite` → `enableConfluencePublicLink` with
      `inputs={"contentId":"<page id>"}`.
@@ -317,7 +321,8 @@ only when the user asks.
 Give the links first, then the rest:
 - the normal page URL (`{baseUrl}/spaces/<key>/pages/{id}`) for the team;
 - the **public link**, labelled as such, if one was enabled (say clearly that anyone with it can
-  read the page, and that it's separate from the normal link);
+  read the page, that it has no expiry until it is disabled, and that it's separate from the
+  normal link);
 - where the page sits (parent/folder, and any folders or parent pages that were created);
 - the page ID.
 
@@ -332,7 +337,7 @@ Give the links first, then the rest:
 - Never move, rename or delete existing content in the target space.
 - Never print, echo or copy `$DNANEXUS_API_TOKEN`, or anything under `~/.dnanexus_config`.
 - Never publish a file you haven't read in full.
-- Never make a link longer than 3 months.
+- Never make a DNAnexus link longer than 3 months.
 - Never delete anything except a DNAnexus file the user has asked you to take down (§8).
 
 ## Background (recorded before rollout)
