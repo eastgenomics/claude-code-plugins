@@ -87,9 +87,10 @@ dx whoami
 
 It must print the team's **agent account**, not a person's own login (see the `dnanexus` skill,
 Authentication). If you don't know the agent account's username, ask the user rather than
-guessing from the name. If it prints anything else, or isn't logged in, stop and ask the user to run
-`! dx login --token "$DNANEXUS_API_TOKEN" --noprojects`. Don't log in yourself, and never print
-or echo the token. The script checks the account's access to the pages project itself (§6).
+guessing from the name. If it prints anything else, or isn't logged in, stop and tell the user. On a baseline laptop
+(the team's `claude` wrapper supplies the agent token from the keyring) the fix is theirs: store or unlock the agent token and restart `claude`
+(see the `dnanexus` skill, Authentication); elsewhere ask them to run `! dx login --token "$DNANEXUS_API_TOKEN" --noprojects`.
+Don't log in yourself, and never print or echo the token. The script checks the account's access to the pages project itself (§6).
 
 ## 5. Ask before publishing (DNAnexus)
 

@@ -25,12 +25,14 @@ DNAnexus is a cloud platform for biomedical data analysis running on AWS `eu-cen
 
 Authenticate non-interactively with `$DNANEXUS_API_TOKEN` — `dx login --token "$DNANEXUS_API_TOKEN" --noprojects` (CLI) or dxpy's `dxpy.set_security_context({"auth_token_type": "Bearer", "auth_token": os.environ["DNANEXUS_API_TOKEN"]})` — never an interactive password login, and never hardcode the token value.
 
-**On a baseline laptop the token is already in your session — do not log in.** Check for it first: `echo "${BASELINE_CLAUDE_WRAPPER:-}"` prints `1` when this session descends from the team's `claude` wrapper (`/usr/local/bin/claude`, part of the endpoint baseline). The wrapper reads the agent token from the user's desktop keyring *before* Claude Code starts and puts it in this session's environment as `DNANEXUS_API_TOKEN` and `DX_SECURITY_CONTEXT`, so `dx` (and dxpy, which reads the same variable) already use the agent account. When the marker is set:
-- **Don't run `dx login`**, with or without `--token`: it would write a token to `~/.dnanexus_config` in plaintext and is not needed.
-- **Do not try to fetch the token yourself**: do not run `secret-tool`, read the keyring or look for the token in files. (On the pilot the sandbox refused `secret-tool`, but do not rely on that.) If `dx` fails with an authentication error, there is no agent token in the keyring (the wrapper then deliberately points `dx` at a token that does not exist, so it cannot fall back to a saved personal login). Stop and tell the user to store it: `secret-tool store --label="DNAnexus agent token" service dnanexus` (they paste the **agent** token; never ask them to paste it into this chat).
-- **Check who you are before touching real data**: `dx whoami` must show the agent account. If it shows a person's own name, the wrong token is stored under that keyring entry (this happened on the first test, 20 Dec 2026): stop and tell the user. Never store, request or use a personal token.
+**Check what is already set up before you log in anywhere.** Run `dx whoami` first (never print the environment or the token). If it shows the agent account, you are authenticated: do not log in again, because `dx login` would write a token to `~/.dnanexus_config` in plaintext (and `--token` puts it on a command line).
 
-When the marker is **not** set (a self-installed Claude Code, another machine, an older laptop), the session did not come through the wrapper: follow the `dx login --token "$DNANEXUS_API_TOKEN"` route above, and the same `dx whoami` check. The marker is not security — anyone can set a variable — so `dx whoami` stays the real check.
+**On a baseline laptop** (the team's endpoint-baseline laptops) `claude` is a wrapper (`/usr/local/bin/claude`) that reads the agent token from the user's desktop keyring *before* Claude Code starts and puts it in the session's environment as `DNANEXUS_API_TOKEN` and `DX_SECURITY_CONTEXT`, so `dx` (and dxpy, which reads `DX_SECURITY_CONTEXT` unless a script sets its own security context) already use the agent account. `echo "${BASELINE_CLAUDE_WRAPPER:-}"` printing `1` is a **hint** that this session descends from that wrapper; it is not proof of identity, and a wrapper installed before the marker existed supplies the token without it. Do not treat a missing marker as a reason to log in: decide from `dx whoami`.
+- **`dx whoami` shows the agent account:** carry on.
+- **It fails to authenticate, or shows a person's own name:** stop. Do not run `dx login`, do not try to fetch the token yourself (no `secret-tool`, no keyring, no searching files; on the pilot the sandbox refused `secret-tool`, but do not rely on that) and never use a personal token. Tell the user what you saw. The usual causes on a baseline laptop are no agent token in the keyring, a keyring that is locked or not unlocked, an expired or revoked token, or (this happened on the first test, 20 Dec 2026) the person's own token stored under the agent's keyring entry. The user fixes it (stores or rotates the **agent** token with `secret-tool store --label="DNAnexus agent token" service dnanexus`, or unlocks the keyring; they must not paste the token into this chat), then **restarts `claude`**: a running session keeps the environment it started with.
+- **Not a baseline laptop** (no marker, no wrapper, no usable `dx whoami`): authenticate with the `dx login --token "$DNANEXUS_API_TOKEN"` route above, then check `dx whoami` again.
+
+The marker is not security: anyone can set a variable, so `dx whoami` stays the real check.
 
 **This token must belong to a dedicated agent/service DNAnexus account** (`MEMBER` org role, `CONTRIBUTE` project permission — never `ADMINISTER`) — never a person's own DNAnexus login. Check 3 in "Verifying the account is actually restricted" (below) confirms the account can't delete in one purpose-built `protected` test project; it doesn't enumerate every project the account has access to, so a stray project-scoped `ADMINISTER` grant elsewhere wouldn't be caught by it — see also the note in **File ID Resolution** below.
 
@@ -55,8 +57,8 @@ independent axes, run all three:
    exact user ID first, but only filters by level, not by member — use `findMembers` to
    target one account directly.) This only rules out the org-wide bypass axis; it says
    nothing about the account's permission on any specific project.
-2. **Identity**: `dx whoami` shows the agent account, authenticated via
-   `dx login --token "$DNANEXUS_API_TOKEN"` (not a personal login).
+2. **Identity**: `dx whoami` shows the agent account, authenticated by the session's agent token (on a baseline laptop, the `claude` wrapper's keyring token; elsewhere
+   `dx login --token "$DNANEXUS_API_TOKEN"`), not a personal login.
 3. **Project-level delete test — use a dedicated scratch project created specifically for
    this check, never `001_`/`002_`/`004_` or any real project.** Using your own
    admin-capable login: create the project, upload one disposable object into it, *then*
